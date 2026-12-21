@@ -1,0 +1,4 @@
+14
+14
+- Atualização automática: quando sair versão nova, aparece o botão verde "Atualizar" no topo do painel (ele pergunta antes e guarda a versão antiga).
+- Aviso em amarelo quando o Roblox não tá em tela cheia.
