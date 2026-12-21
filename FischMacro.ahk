@@ -41,17 +41,23 @@
 ;            Sundial (vira noite), de noite sem aurora usa a Aurora; slot vazio = acabou
 ;  PASSO 12.1: acha o "Level" de baixo pra cima, anota cada leitura do canto no diario e,
 ;              depois do Sundial, olha o canto de 5 em 5s (pra usar a Aurora assim que anoitecer)
-;  PASSO 14: atualizacao automatica -> quando abre, confere no GitHub do Alex se tem versao nova;
-;            se tiver, aparece o botao verde "Atualizar" (pergunta antes, guarda a versao antiga)
-;  PASSO 13.1: avisa quando o Roblox NAO ta em tela cheia (ex.: 1568x1080 em vez de 1920x1080):
-;              o minigame do Fisch muda de tamanho e o macro deixa de enxergar ele
-;  PASSO 13: visual novo -> painel escuro com cartoes, chaves de liga/desliga e botoezinhos
-;            de escolha (no lugar das caixinhas e listas); painelzinho do canto virou uma
-;            caixinha escura de cantos redondos com o estado colorido (verde/amarelo/cinza)
 ;  PASSO 12.2: se perder a hotbar de vista, nao desiste pra sempre (volta a olhar no proximo
 ;              peixe); totens continuam mesmo sem ver a hotbar; confere no canto se o totem
 ;              fez efeito (2 vezes sem efeito = acabou); procura a moldura numa faixa maior
-;  Calibrado pro minigame da Oppressor em tela 1920x1080.
+;  PASSO 13: visual novo -> painel escuro com cartoes, chaves de liga/desliga e botoezinhos
+;            de escolha (no lugar das caixinhas e listas); painelzinho do canto virou uma
+;            caixinha escura de cantos redondos com o estado colorido (verde/amarelo/cinza)
+;  PASSO 13.1: avisa quando o Roblox NAO ta em tela cheia (ex.: 1568x1080 em vez de 1920x1080):
+;              o minigame do Fisch muda de tamanho e o macro deixa de enxergar ele
+;  PASSO 14: atualizacao automatica -> quando abre, confere no GitHub do Alex se tem versao nova;
+;            se tiver, aparece o botao verde "Atualizar" (pergunta antes, guarda a versao antiga)
+;  PASSO 15: vara normal -> qualquer vara SEM minigame proprio (a barra branca padrao do Fisch):
+;            acha a barra branca, o trilho escuro e o peixe (capsula cinza-azulada); mede a
+;            largura da barra sozinho (cada vara tem um tamanho)
+;  PASSO 16: visual novo de verdade -> a janela e desenhada pelo proprio macro (GDI+): 3 temas
+;            (Fluent, Oceano, Neon) na aba Aparencia, listas que abrem (vara, slots, timer), tecla
+;            especial "clica e aperta", cartoes de estatistica, cantos redondos e destaque do mouse
+;  Calibrado em tela 1920x1080 (Roblox em tela cheia), com a skin padrao de cada vara.
 ;  Precisa do AutoHotkey v1.1 (o mesmo que roda o DeepFish)
 ; ============================================================
 
@@ -166,6 +172,14 @@ SJ_Alvo := 958                  ; meio da estrela (3o furo)
 SJ_Antecedencia := 20           ; aperta isso (ms) antes da faixa chegar na estrela
                                 ;   (acertou mas "fora do centro"? muda de 10 em 10 e testa)
 
+; ---------------- VARA NORMAL (passo 15) ----------------
+; O minigame padrao do Fisch (barra branca). Medido no seu video (tela 1920x1080).
+N_LinhaT := 916           ; linha do trilho: barra branca, trilho escuro e o peixe
+N_LinhaB := 941           ; linha da barra (mais alta que o trilho; aqui as setas ja acabaram)
+N_TrilhoE := 575          ; ate onde a ponta esquerda da barra vai (bate na parede)
+N_TrilhoD := 1347         ; ate onde a ponta direita vai
+N_Larg := []              ; ultimas larguras "limpas" da barra (cada vara tem uma)
+
 ; ---------------- GRAVADOR (pra eu ajustar o controle com os SEUS dados) ----------------
 ; Grava, a cada foto do minigame: posicao da barra, do peixe, se tava segurando o clique...
 ; O arquivo FischMacro_log5.csv aparece na mesma pasta do script. Pode apagar quando quiser.
@@ -186,9 +200,9 @@ FlagranteMax := 3          ; no maximo 3 flagrantes por vez que abrir o macro (c
 ; os valores daqui de cima so valem na primeira vez (ou se apagar o .ini).
 ArquivoIni := A_ScriptDir "\FischMacro.ini"
 Vara := "Oppressor"                     ; vara escolhida
-ListaVaras := "Oppressor|Black Fairy"   ; varas que aparecem no painel
-VarasProntas := "Oppressor|Black Fairy" ; varas que o macro ja sabe jogar
-TeclaPadrao := {"Oppressor": "RButton", "Black Fairy": "f"}   ; tecla especial de cada vara (padrao)
+ListaVaras := "Oppressor|Black Fairy|Normal"     ; varas que aparecem no painel ("Normal" = qualquer vara sem minigame proprio)
+VarasProntas := "Oppressor|Black Fairy|Normal"   ; varas que o macro ja sabe jogar
+TeclaPadrao := {"Oppressor": "RButton", "Black Fairy": "f", "Normal": "RButton"}   ; tecla especial de cada vara (padrao)
 TeclaDaVara := {}                       ; a tecla de cada vara (vem do .ini)
 ListaTeclas := "Clique direito|F|E|Q|R|T|G|Z|X|C|V|Shift"
 ; Conferir a vara (passo 11): antes de cada lancamento olha a hotbar; se a vara nao ta na
@@ -215,8 +229,8 @@ VigiaAvisar := 6          ;   6 sem peixe (~3 min) -> avisa no Discord
 VigiaParar := 20          ;   20 sem peixe (~10 min) -> para o macro e avisa (algo ta errado no jogo)
 
 ; ---------------- ATUALIZACAO AUTOMATICA (passo 14) ----------------
-VersaoMacro := "14"       ; nome da versao (aparece no painel)
-BuildMacro := 14          ; numero da versao: so cresce. O macro compara com o do versao.txt no GitHub
+VersaoMacro := "16"       ; nome da versao (aparece no painel)
+BuildMacro := 16          ; numero da versao: so cresce. O macro compara com o do versao.txt no GitHub
 UpdateBase := "https://raw.githubusercontent.com/aleeexkk/FischMacro/main/"   ; onde ficam FischMacro.ahk e versao.txt
 ProcurarUpdate := true    ; procura versao nova quando o macro abre (da pra desligar na aba Ajuda)
 UpdReq := "", UpdNovo := 0, UpdVersao := "", UpdNovidades := "", UpdAvisarNada := false, UpdComeco := 0
@@ -257,6 +271,9 @@ TelaCheia := true, TelaAviso := ""   ; PASSO 13.1: o Roblox ta em tela cheia (16
 LancarFalhas := 0         ; lancamentos seguidos que o jogo nao pegou
 UltimaOlhadaHB := 0       ; ultima vez que olhou a hotbar durante a espera
 AbaAtual := "Vara"        ; aba aberta no painel
+Tema := "oceano"          ; PASSO 16: visual do painel ("fluent", "oceano" ou "neon") - muda na aba Aparencia
+UsarHover := true         ; botoes acendem quando o mouse passa em cima
+UI := "", Paleta := "", Paletas := "", UI_AcaoLabel := "", CtlTema := "", CtlHover := 1, UI_Hook := ""
 
 ; ---------------- ESTADO DO MACRO ----------------
 SemPeixeSeguidos := 0     ; lancamentos seguidos que acabaram sem peixe (vigia)
@@ -429,6 +446,7 @@ VoltarPainel:
     }
     Armado := false
     Gui, Painel:Show
+    UI_PedirDesenho()                        ; estatisticas atualizadas
     Status("Pronto! Clica em Iniciar.")
 return
 
@@ -437,7 +455,7 @@ AlternarMarcas:
     if (!MostrarMarcas)
         EsconderMarcadores()
     CtlMarcas := MostrarMarcas ? 1 : 0          ; liga/desliga a chave no painel tambem
-    PintarToggle("Marcas")
+    UI_PedirDesenho()
     SalvarConfig()
 return
 
@@ -467,10 +485,7 @@ LoopPrincipal:
     SundialConferir := false, AuroraConferir := false, SundialSemEfeito := 0, AuroraSemEfeito := 0
     if (ConferirVara) {
         Capturar()
-        if (Vara = "Black Fairy")
-            VerBF()
-        else
-            Ver()
+        VerMinigame()
         if (!MinigameOn)
             GarantirVara()
     }
@@ -525,10 +540,7 @@ LoopPrincipal:
         t0 := Agora()
         Capturar()          ; tira a "foto" da faixa do minigame
         t1 := Agora()
-        if (Vara = "Black Fairy")
-            VerBF()         ; PASSO 8: a Black Fairy tem outro visual
-        else
-            Ver()           ; acha barra, peixe e caixa na foto
+        VerMinigame()       ; acha barra e peixe (do jeito de cada vara: Oppressor, Black Fairy ou normal)
         t2 := Agora()
         if (MostrarMarcas)
             MostrarVisao()  ; mexe os marcadores coloridos pra voce conferir
@@ -747,6 +759,12 @@ Calibrar() {
             ApagarCamera(SJCam)
         SJCam := NovaCamera(Round((SJ_X1 - SJ_X0) * S) + 1, Round((SJ_Y1 - SJ_Y0) * S) + 1)
         SJCam.x := Round(cx + cw / 2 + (SJ_X0 - 960) * S), SJCam.y := Round(cy + ch / 2 + (SJ_Y0 - 540) * S)
+    } else if (Vara = "Normal") {                   ; PASSO 15: linha do trilho ate a linha da barra
+        CapY := Round(cy + ch - (1080 - N_LinhaT) * S)
+        CapH := Round((N_LinhaB - N_LinhaT) * S) + 1
+        TrilhoE := Round((N_TrilhoE - FaixaE) * S)
+        TrilhoD := Round((N_TrilhoD - FaixaE) * S)
+        N_Larg := []
     }
     Divisorias := []
     for i, f in Divisorias1080
@@ -981,6 +999,145 @@ Ver() {
     }
     return true
 }
+
+; ============================================================
+;  VARA NORMAL (PASSO 15) - o minigame padrao do Fisch
+; ============================================================
+; Serve pra qualquer vara SEM minigame proprio (a barra branca de sempre). Medido no seu video
+; (Tidemourner, Cusk Purger, Seraphic Rod e mais uma): o trilho escuro vai de 571 a 1349, a
+; barra branca e mais alta que o trilho e o peixe e uma "capsula" cinza-azulada de ~8px.
+; O macro olha 2 linhas:
+;   linha do trilho (916): barra branca, trilho escuro e o peixe (cinza-azulado)
+;   linha da barra  (941): so a barra (aqui as setas da barra ja acabaram)
+; Uma coluna conta como barra se for branca em QUALQUER das 2 linhas: as setas so aparecem na
+; de cima e o brilho de algumas varas (ex.: o circulo da Seraphic) so na de baixo.
+; A largura da barra muda de vara pra vara (Control), entao o macro mede sozinho.
+VerNormal() {
+    global
+    local x, px, r, g, b, mn, mx, n, i, linB, gap, runS, lastB, bestS, bestE, ehW, ehF, ehK
+    local Pk, Pkf, cK, cKF, fS, lastF, fw, cands, E, D, w, dentroK, foraN, foraKF, limpo, c, L, melhor
+
+    linB := (CapH - 1) * CapW            ; onde comeca a linha da barra dentro da foto (a do trilho e a 0)
+    gap := 18 * S                        ; buraco que ainda conta como a mesma barra (o peixe por cima tem ~12px)
+    runS := -1, lastB := -1, bestS := -1, bestE := -1
+    Pk := [], Pkf := [], Pk[0] := 0, Pkf[0] := 0, cK := 0, cKF := 0
+    fS := -1, lastF := -1, cands := []
+    n := TrilhoD - TrilhoE + 1
+
+    x := TrilhoE
+    while (x <= TrilhoD + 2) {           ; +2 pixels "de mentira" no fim: fecham o que tiver aberto
+        ehW := false, ehF := false, ehK := false
+        if (x <= TrilhoD) {
+            ; --- linha do trilho ---
+            px := NumGet(CapBits + x * 4, 0, "UInt")
+            r := (px >> 16) & 0xFF, g := (px >> 8) & 0xFF, b := px & 0xFF
+            mn := Min(r, g, b), mx := Max(r, g, b)
+            if (mn >= 0xD8)
+                ehW := true                                          ; branco = barra
+            else if (mx <= 0x70 && mn >= 0x30 && b - r >= 0x0A && b >= 0x4C && g >= r)
+                ehF := true                                          ; cinza-azulado = peixe
+            else if (mx <= 0x5C)
+                ehK := true                                          ; escuro = trilho vazio
+            ; --- linha da barra (so precisa saber se e branco) ---
+            if (!ehW) {
+                px := NumGet(CapBits + (linB + x) * 4, 0, "UInt")
+                if (((px >> 16) & 0xFF) >= 0xD8 && ((px >> 8) & 0xFF) >= 0xD8 && (px & 0xFF) >= 0xD8)
+                    ehW := true
+            }
+            cK += ehK, cKF += (ehK || ehF)
+            Pk[x - TrilhoE + 1] := cK, Pkf[x - TrilhoE + 1] := cKF   ; contagens acumuladas (pra contar rapido depois)
+        }
+        ; --- maior pedaco branco (juntando buracos pequenos) = a barra ---
+        if (ehW) {
+            if (runS < 0)
+                runS := x
+            else if (x - lastB - 1 > gap) {
+                if (lastB - runS > bestE - bestS)
+                    bestS := runS, bestE := lastB
+                runS := x
+            }
+            lastB := x
+        }
+        ; --- pedacinhos cinza-azulados de 4 a 14px = o peixe ---
+        if (ehF) {
+            if (fS < 0)
+                fS := x
+            lastF := x
+        } else if (fS >= 0 && x - lastF > 1) {
+            fw := lastF - fS + 1
+            if (fw >= 4 * S && fw <= 14 * S)
+                cands.Push((fS + lastF) / 2)
+            fS := -1
+        }
+        x++
+    }
+    if (runS >= 0 && lastB - runS > bestE - bestS)
+        bestS := runS, bestE := lastB
+
+    ; --- e minigame mesmo? barra de tamanho normal, sem trilho escuro dentro e com trilho escuro em volta ---
+    MinigameOn := false
+    E := bestS, D := bestE, w := D - E + 1
+    if (bestS >= 0 && w >= 40 * S && w <= 0.97 * n) {
+        dentroK := Pk[D - TrilhoE + 1] - Pk[E - TrilhoE]
+        foraN := n - w
+        foraKF := cKF - (Pkf[D - TrilhoE + 1] - Pkf[E - TrilhoE])
+        MinigameOn := (dentroK <= 0.15 * w && (foraN < 30 * S || foraKF >= 0.6 * foraN))
+    }
+    CaixaE := -1, CaixaD := -1, CaixaAcesa := false, Acesa1 := 0, Acesa2 := 0
+    if (!MinigameOn) {
+        BarraE := -1, BarraD := -1, PeixeX := -1, PeixePerdido := 0, BarraLarg := 0, N_Larg := []
+        return false
+    }
+
+    ; --- largura de verdade: o peixe em cima da PONTA da barra esconde um pedaco dela ---
+    limpo := true
+    for i, c in cands
+        if (Abs(c - E) <= 16 * S || Abs(c - D) <= 16 * S)
+            limpo := false
+    if (limpo) {
+        N_Larg.Push(w)
+        if (N_Larg.Length() > 15)
+            N_Larg.RemoveAt(1)
+    }
+    L := N_Larg.Length() ? Mediana(N_Larg) : w
+    if (w < L - 3 * S) {                 ; ficou mais curta que o normal: o peixe ta na ponta
+        for i, c in cands {
+            if (Abs(c - E) <= 16 * S) {
+                E := Max(TrilhoE, D - L + 1)
+                break
+            }
+            if (Abs(c - D) <= 16 * S) {
+                D := Min(TrilhoD, E + L - 1)
+                break
+            }
+        }
+    }
+    BarraE := E, BarraD := D, BarraLarg := D - E + 1
+
+    ; --- peixe: o candidato mais perto de onde ele tava (ele nao "teleporta") ---
+    if (PeixeX < 0)
+        PeixeX := (BarraE + BarraD) / 2      ; o peixe comeca no meio da barra
+    melhor := ""
+    for i, c in cands
+        if (melhor = "" || Abs(c - PeixeX) < Abs(melhor - PeixeX))
+            melhor := c
+    if (melhor != "" && (Abs(melhor - PeixeX) <= 80 * S || PeixePerdido >= 10))
+        PeixeX := melhor, PeixePerdido := 0
+    else
+        PeixePerdido++                       ; nao achou: fica com a ultima posicao boa
+    return true
+}
+
+; Olha a foto do jeito certo pra vara escolhida.
+VerMinigame() {
+    global Vara
+    if (Vara = "Black Fairy")
+        return VerBF()       ; PASSO 8: a Black Fairy tem outro visual
+    if (Vara = "Normal")
+        return VerNormal()   ; PASSO 15: minigame padrao (qualquer vara sem minigame proprio)
+    return Ver()             ; Oppressor: acha barra, peixe e caixa do parry
+}
+
 
 ; ============================================================
 ;  BLACK FAIRY (PASSO 8)
@@ -1490,7 +1647,7 @@ Lancar() {
 TextoEtapa() {
     global Etapa, EtapaT, Lancamentos, Minigames, Segurando, VelBarra, FramesMg, FramesDentro, UltimoDentro
     global ConferirVara, VaraVista
-    global CaixaE, Parries, UltimaCaixaT, FlagAte, FlagN, Parries2, Ret
+    global CaixaE, Parries, UltimaCaixaT, FlagAte, FlagN, Parries2, Ret, Vara
     seg := Round((A_TickCount - EtapaT) / 1000, 1)     ; ha quantos segundos ta nessa etapa
     if (Etapa = "ESPERAR")
         t := "esperando o peixe (Enter pro shake) " seg "s" (ConferirVara ? " | vara na mao: " (VaraVista ? "sim" : "nao vi") : "")
@@ -1504,7 +1661,7 @@ TextoEtapa() {
         t := "acabou! peixe ficou dentro da barra " UltimoDentro "% do tempo. Ja ja lanca de novo"
     else
         t := Etapa
-    return "ETAPA: " t "`nLancou " Lancamentos "x | Minigames: " Minigames " | Parries: " Parries " + 2os: " Parries2
+    return "ETAPA: " t "`nLancou " Lancamentos "x | Minigames: " Minigames (Vara = "Oppressor" ? " | Parries: " Parries " + 2os: " Parries2 : "")
         . (Ret != "" ? " | BOLA VOLTANDO (" Ret ")" : "")
         . (FlagAte ? " | TIRANDO FOTOS DO FLAGRANTE " FlagN : "")
 }
@@ -2008,14 +2165,18 @@ AoFechar(motivo, codigo) {
 ; Mostra o status no painel principal e, depois de clicar em Iniciar, no PAINELZINHO do
 ; canto da tela (longe da barra do minigame), com as teclas e as estatisticas da sessao.
 Status(texto) {
-    global Armado
+    global Armado, UI
     static ultTexto := ""
     if (texto != ultTexto) {
         ultTexto := texto
-        GuiControl, Painel:, CtlStatus, % TextoSessao() "`n" texto   ; o texto no painel principal
+        if (IsObject(UI)) {
+            UI.status := texto                       ; a linha de status do painel principal
+            if (UI_Visivel())
+                UI_PedirDesenho()
+        }
     }
     if (Armado)
-        MiniAtualizar(texto)                    ; PASSO 13: painelzinho novo do canto
+        MiniAtualizar(texto)                    ; painelzinho do canto
     else
         MiniEsconder()                          ; sem painelzinho: so o painel principal
 }
@@ -2042,7 +2203,7 @@ TextoSessao() {
     t .= " | lancou: " Lancamentos
     if (Vara = "Oppressor")
         t .= " | parries: " Parries " + " Parries2
-    else
+    else if (Vara = "Black Fairy")
         t .= " | Soul Judgement: " SJs
     if (TotensUsados)
         t .= " | totens: " TotensUsados
@@ -2761,10 +2922,7 @@ UpdLerResposta() {
         UpdNovo := build + 0, UpdVersao := Trim(linhas[2]), UpdNovidades := Trim(novidades, "`n `t")
         if (UpdVersao = "")
             UpdVersao := build
-        GuiControl, Painel:, UpdTxt, % "Atualizar pra v" UpdVersao
-        GuiControl, Painel:Show, UpdBg
-        GuiControl, Painel:Show, UpdTxt
-        RedesenharPainel()
+        UI_PedirDesenho()                              ; aparece o botao verde no cabecalho
         Status("Tem vers" Chr(0xE3) "o nova: v" UpdVersao ". Clica no bot" Chr(0xE3) "o verde Atualizar l" Chr(0xE1) " em cima.")
     } else if (UpdAvisarNada)
         Status("Voc" Chr(0xEA) " j" Chr(0xE1) " t" Chr(0xE1) " na vers" Chr(0xE3) "o mais nova (v" VersaoMacro ").")
@@ -2862,6 +3020,11 @@ CarregarConfig() {
     ResumoMin := v + 0
     IniRead, v, %ArquivoIni%, Geral, TimerMin, %TimerMin%
     TimerMin := v + 0
+    IniRead, v, %ArquivoIni%, Geral, Tema, %Tema%
+    if v in fluent,oceano,neon
+        Tema := v
+    IniRead, v, %ArquivoIni%, Geral, Destaque, % UsarHover ? 1 : 0
+    UsarHover := (v = 1)
     IniRead, v, %ArquivoIni%, Geral, ProcurarUpdate, % ProcurarUpdate ? 1 : 0
     ProcurarUpdate := (v = 1)
     IniRead, v, %ArquivoIni%, Geral, Vigia, % UsarVigia ? 1 : 0
@@ -2904,6 +3067,8 @@ SalvarConfig() {
     IniWrite, %TimerMin%, %ArquivoIni%, Geral, TimerMin
     IniWrite, % UsarVigia ? 1 : 0, %ArquivoIni%, Geral, Vigia
     IniWrite, % ProcurarUpdate ? 1 : 0, %ArquivoIni%, Geral, ProcurarUpdate
+    IniWrite, %Tema%, %ArquivoIni%, Geral, Tema
+    IniWrite, % UsarHover ? 1 : 0, %ArquivoIni%, Geral, Destaque
     IniWrite, % UsarSundial ? 1 : 0, %ArquivoIni%, Totens, Sundial
     IniWrite, %SlotSundial%, %ArquivoIni%, Totens, SlotSundial
     IniWrite, % UsarAurora ? 1 : 0, %ArquivoIni%, Totens, Aurora
@@ -2915,586 +3080,1303 @@ SalvarConfig() {
         IniWrite, %tecla%, %ArquivoIni%, Teclas, % StrReplace(nome, " ")
 }
 
-; Monta a janela (PASSO 13: visual novo). Cabecalho com o INICIAR, menu de abas na esquerda,
-; cartoes com chaves (liga/desliga) e botoezinhos de escolha. O STATUS fica sempre embaixo.
-; (o desenho e gerado por tools/p130/gen.py, que tambem faz a previa em imagem)
+; Monta a janela (PASSO 16: desenhada pelo proprio macro, veja UI_Criar).
 CriarPainel() {
+    UI_Criar()
+}
+
+; ============================================================
+;  VISUAL NOVO (PASSO 16) - a janela e desenhada pelo proprio macro (GDI+)
+; ============================================================
+; Em vez de um monte de controles do Windows, a janela e UMA imagem que o macro desenha
+; (cartoes, botoes, chaves, textos e icones) e redesenha quando algo muda. Por isso da pra ter
+; 3 temas (Fluent, Oceano, Neon), listas que abrem, cantos redondos e destaque com o mouse.
+; Os cliques sao "mapeados": cada coisa desenhada guarda o retangulo dela (UI.areas) e o clique
+; procura em qual retangulo caiu. So o link do Discord continua sendo uma caixa de texto de
+; verdade (por cima da imagem). O painelzinho do canto tambem e desenhado assim.
+
+; ---------------- GDI+: o "pincel" do Windows ----------------
+G_Iniciar() {
+    static token := 0
+    if (token)
+        return token
+    if !DllCall("GetModuleHandle", "Str", "gdiplus", "Ptr")
+        DllCall("LoadLibrary", "Str", "gdiplus", "Ptr")
+    VarSetCapacity(si, A_PtrSize = 8 ? 24 : 16, 0)
+    NumPut(1, si, 0, "UInt")                        ; versao 1 do GDI+
+    DllCall("gdiplus\GdiplusStartup", "UPtr*", token, "Ptr", &si, "Ptr", 0)
+    return token
+}
+
+G_NovoBitmap(w, h) {
+    bmp := 0
+    DllCall("gdiplus\GdipCreateBitmapFromScan0", "Int", w, "Int", h, "Int", 0, "Int", 0x26200A, "Ptr", 0, "UPtr*", bmp)
+    return bmp
+}
+
+G_Graficos(bmp) {
+    g := 0
+    DllCall("gdiplus\GdipGetImageGraphicsContext", "UPtr", bmp, "UPtr*", g)
+    G_Qualidade(g)
+    return g
+}
+
+G_Qualidade(g) {
+    DllCall("gdiplus\GdipSetSmoothingMode", "UPtr", g, "Int", 4)        ; bordas suaves
+    DllCall("gdiplus\GdipSetPixelOffsetMode", "UPtr", g, "Int", 4)      ; pixel "no meio" (igual a previa)
+    DllCall("gdiplus\GdipSetTextRenderingHint", "UPtr", g, "Int", 4)    ; texto suave
+    DllCall("gdiplus\GdipSetInterpolationMode", "UPtr", g, "Int", 7)    ; imagem em alta qualidade
+}
+
+G_Pincel(cor) {
+    b := 0
+    DllCall("gdiplus\GdipCreateSolidFill", "UInt", cor, "UPtr*", b)
+    return b
+}
+
+G_Rect(ByRef rf, x, y, w, h) {
+    VarSetCapacity(rf, 16, 0)
+    NumPut(x, rf, 0, "Float"), NumPut(y, rf, 4, "Float"), NumPut(w, rf, 8, "Float"), NumPut(h, rf, 12, "Float")
+}
+
+; Degrade de c1 pra c2 (horizontal ou vertical) cobrindo o retangulo.
+G_PincelDegrade(x, y, w, h, c1, c2, vertical := false) {
+    b := 0
+    G_Rect(rf, x, y, Max(w, 1), Max(h, 1))
+    DllCall("gdiplus\GdipCreateLineBrushFromRect", "Ptr", &rf, "UInt", c1, "UInt", c2, "Int", vertical ? 1 : 0, "Int", 3, "UPtr*", b)
+    return b
+}
+
+G_Caneta(cor, larg := 1) {
+    p := 0
+    DllCall("gdiplus\GdipCreatePen1", "UInt", cor, "Float", larg, "Int", 2, "UPtr*", p)
+    return p
+}
+
+G_Apagar(pincel := 0, caneta := 0, caminho := 0) {
+    if (pincel)
+        DllCall("gdiplus\GdipDeleteBrush", "UPtr", pincel)
+    if (caneta)
+        DllCall("gdiplus\GdipDeletePen", "UPtr", caneta)
+    if (caminho)
+        DllCall("gdiplus\GdipDeletePath", "UPtr", caminho)
+}
+
+; Caminho de um retangulo de cantos redondos.
+G_CaminhoRR(x, y, w, h, r) {
+    p := 0
+    DllCall("gdiplus\GdipCreatePath", "Int", 0, "UPtr*", p)
+    r := Min(r, w / 2, h / 2)
+    if (r < 0.5) {
+        DllCall("gdiplus\GdipAddPathRectangle", "UPtr", p, "Float", x, "Float", y, "Float", w, "Float", h)
+        return p
+    }
+    d := r * 2
+    DllCall("gdiplus\GdipAddPathArc", "UPtr", p, "Float", x + w - d, "Float", y, "Float", d, "Float", d, "Float", 270, "Float", 90)
+    DllCall("gdiplus\GdipAddPathArc", "UPtr", p, "Float", x + w - d, "Float", y + h - d, "Float", d, "Float", d, "Float", 0, "Float", 90)
+    DllCall("gdiplus\GdipAddPathArc", "UPtr", p, "Float", x, "Float", y + h - d, "Float", d, "Float", d, "Float", 90, "Float", 90)
+    DllCall("gdiplus\GdipAddPathArc", "UPtr", p, "Float", x, "Float", y, "Float", d, "Float", d, "Float", 180, "Float", 90)
+    DllCall("gdiplus\GdipClosePathFigure", "UPtr", p)
+    return p
+}
+
+; Pinta um retangulo redondo com uma cor (ARGB).
+G_RR(g, cor, x, y, w, h, r) {
+    if !(cor >> 24)
+        return                                      ; cor 100% transparente: nada pra pintar
+    p := G_CaminhoRR(x, y, w, h, r), b := G_Pincel(cor)
+    DllCall("gdiplus\GdipFillPath", "UPtr", g, "UPtr", b, "UPtr", p)
+    G_Apagar(b, 0, p)
+}
+
+; Pinta um retangulo redondo com degrade.
+G_RRDegrade(g, c1, c2, x, y, w, h, r, vertical := false) {
+    p := G_CaminhoRR(x, y, w, h, r), b := G_PincelDegrade(x, y, w, h, c1, c2, vertical)
+    DllCall("gdiplus\GdipFillPath", "UPtr", g, "UPtr", b, "UPtr", p)
+    G_Apagar(b, 0, p)
+}
+
+; Contorno de um retangulo redondo (1px fica certinho no meio do pixel).
+G_Borda(g, cor, x, y, w, h, r, larg := 1) {
+    if !(cor >> 24)
+        return
+    m := larg / 2
+    p := G_CaminhoRR(x + m, y + m, w - larg, h - larg, r), c := G_Caneta(cor, larg)
+    DllCall("gdiplus\GdipDrawPath", "UPtr", g, "UPtr", c, "UPtr", p)
+    G_Apagar(0, c, p)
+}
+
+G_Bola(g, cor, cx, cy, raio) {
+    b := G_Pincel(cor)
+    DllCall("gdiplus\GdipFillEllipse", "UPtr", g, "UPtr", b, "Float", cx - raio, "Float", cy - raio, "Float", raio * 2, "Float", raio * 2)
+    G_Apagar(b)
+}
+
+G_Circulo(g, cor, cx, cy, raio, larg := 1) {
+    c := G_Caneta(cor, larg)
+    DllCall("gdiplus\GdipDrawEllipse", "UPtr", g, "UPtr", c, "Float", cx - raio, "Float", cy - raio, "Float", raio * 2, "Float", raio * 2)
+    G_Apagar(0, c)
+}
+
+G_Linha(g, cor, x1, y1, x2, y2, larg := 1) {
+    c := G_Caneta(cor, larg)
+    DllCall("gdiplus\GdipDrawLine", "UPtr", g, "UPtr", c, "Float", x1, "Float", y1, "Float", x2, "Float", y2)
+    G_Apagar(0, c)
+}
+
+; "Brilho" (neon) ou "sombra": varios retangulos redondos crescendo, cada vez mais fracos.
+G_Aura(g, cor, x, y, w, h, r, passos := 5, dy := 0) {
+    a := (cor >> 24) & 0xFF, rgb := cor & 0xFFFFFF
+    Loop, % passos
+    {
+        k := passos - A_Index + 1                  ; do maior (mais fraco) pro menor
+        al := Round(a * (A_Index / passos) / passos * 1.6)
+        G_RR(g, (Min(al, 255) << 24) | rgb, x - k, y - k + dy, w + 2 * k, h + 2 * k, r + k)
+    }
+}
+
+; Mancha redonda de luz (de cor forte no meio pra transparente na borda).
+G_Luz(g, cor, cx, cy, raio) {
+    a := ((cor >> 24) & 0xFF) / 255, rgb := cor & 0xFFFFFF, n := 28
+    passo := 1 - (1 - a) ** (1 / n)               ; cada anel soma um pouquinho (o meio chega em "a")
+    al := Max(1, Round(passo * 255))
+    b := G_Pincel((al << 24) | rgb)
+    Loop, %n%
+    {
+        rr := raio * (1 - (A_Index - 1) / n)
+        DllCall("gdiplus\GdipFillEllipse", "UPtr", g, "UPtr", b, "Float", cx - rr, "Float", cy - rr, "Float", rr * 2, "Float", rr * 2)
+    }
+    G_Apagar(b)
+}
+
+; ---------------- texto ----------------
+; peso: "normal", "semi" (Segoe UI Semibold), "negrito" ou "mono" (Consolas)
+G_Fonte(peso, tam) {
+    static fam := {}, fts := {}
+    k := peso "|" tam
+    if (fts.HasKey(k))
+        return fts[k]
+    nome := (peso = "semi") ? "Segoe UI Semibold" : (peso = "mono") ? "Consolas" : "Segoe UI"
+    if (!fam.HasKey(nome)) {
+        f := 0
+        DllCall("gdiplus\GdipCreateFontFamilyFromName", "WStr", nome, "Ptr", 0, "UPtr*", f)
+        if (!f)                                      ; Windows sem essa fonte: usa a Segoe UI
+            DllCall("gdiplus\GdipCreateFontFamilyFromName", "WStr", "Segoe UI", "Ptr", 0, "UPtr*", f)
+        if (!f)
+            DllCall("gdiplus\GdipGetGenericFontFamilySansSerif", "UPtr*", f)
+        fam[nome] := f
+    }
+    ft := 0
+    DllCall("gdiplus\GdipCreateFont", "UPtr", fam[nome], "Float", tam, "Int", (peso = "negrito") ? 1 : 0, "Int", 2, "UPtr*", ft)
+    fts[k] := ft
+    return ft
+}
+
+; Jeito de escrever: alinhamento (0 esq, 1 centro, 2 dir), centralizar na altura, quebrar linha, "..." no fim.
+G_Formato(alin, vcentro, quebra, cortar) {
+    static fmts := {}
+    k := alin "|" vcentro "|" quebra "|" cortar
+    if (fmts.HasKey(k))
+        return fmts[k]
+    base := 0, fmt := 0
+    DllCall("gdiplus\GdipStringFormatGetGenericTypographic", "UPtr*", base)   ; sem "folga" em volta do texto
+    DllCall("gdiplus\GdipCloneStringFormat", "UPtr", base, "UPtr*", fmt)
+    flags := (quebra ? 0 : 0x1000) | (cortar ? 0 : 0x4000) | 0x800       ; sem quebra / sem cortar / conta espacos
+    if (quebra && cortar)
+        flags |= 0x2000                             ; so mostra linhas inteiras (a ultima nao fica cortada no meio)
+    DllCall("gdiplus\GdipSetStringFormatFlags", "UPtr", fmt, "Int", flags)
+    DllCall("gdiplus\GdipSetStringFormatAlign", "UPtr", fmt, "Int", alin)
+    DllCall("gdiplus\GdipSetStringFormatLineAlign", "UPtr", fmt, "Int", vcentro ? 1 : 0)
+    if (cortar)
+        DllCall("gdiplus\GdipSetStringFormatTrimming", "UPtr", fmt, "Int", 3)
+    fmts[k] := fmt
+    return fmt
+}
+
+; Escreve o texto dentro da caixa (x, y, w, h).
+G_Texto(g, txt, x, y, w, h, tam, cor, peso := "normal", alin := 0, vcentro := true, quebra := false, cortar := false) {
+    if (txt = "")
+        return
+    G_Rect(rf, x, y, w, h)
+    b := G_Pincel(cor)
+    DllCall("gdiplus\GdipDrawString", "UPtr", g, "WStr", txt, "Int", -1, "UPtr", G_Fonte(peso, tam), "Ptr", &rf
+        , "UPtr", G_Formato(alin, vcentro, quebra, cortar), "UPtr", b)
+    G_Apagar(b)
+}
+
+; Largura (px) que o texto ocupa.
+G_Largura(g, txt, tam, peso := "normal") {
+    if (txt = "")
+        return 0
+    G_Rect(rf, 0, 0, 10000, 1000)
+    VarSetCapacity(fora, 16, 0)
+    DllCall("gdiplus\GdipMeasureString", "UPtr", g, "WStr", txt, "Int", -1, "UPtr", G_Fonte(peso, tam), "Ptr", &rf
+        , "UPtr", G_Formato(0, false, false, false), "Ptr", &fora, "Ptr", 0, "Ptr", 0)
+    return NumGet(fora, 8, "Float")
+}
+
+; ---------------- icones ----------------
+; Os icones (Lucide, licenca ISC) vem em 3 "folhas" (14, 16 e 18 px), brancos com transparencia.
+; Pra pintar de outra cor, o GDI+ troca o branco pela cor (matriz de cor).
+G_BitmapDeBase64(b64) {
+    n := 0
+    if !DllCall("crypt32\CryptStringToBinaryW", "Str", b64, "UInt", 0, "UInt", 1, "Ptr", 0, "UInt*", n, "Ptr", 0, "Ptr", 0)
+        return 0
+    VarSetCapacity(buf, n, 0)
+    DllCall("crypt32\CryptStringToBinaryW", "Str", b64, "UInt", 0, "UInt", 1, "Ptr", &buf, "UInt*", n, "Ptr", 0, "Ptr", 0)
+    st := DllCall("shlwapi\SHCreateMemStream", "Ptr", &buf, "UInt", n, "Ptr")
+    if (!st)
+        return 0
+    bmp := 0, copia := 0, w := 0, h := 0
+    DllCall("gdiplus\GdipCreateBitmapFromStream", "Ptr", st, "UPtr*", bmp)
+    if (bmp) {
+        DllCall("gdiplus\GdipGetImageWidth", "UPtr", bmp, "UInt*", w)
+        DllCall("gdiplus\GdipGetImageHeight", "UPtr", bmp, "UInt*", h)
+        ; copia pra um bitmap "de verdade" (assim ele nao depende mais do stream)
+        DllCall("gdiplus\GdipCloneBitmapAreaI", "Int", 0, "Int", 0, "Int", w, "Int", h, "Int", 0x26200A, "UPtr", bmp, "UPtr*", copia)
+        DllCall("gdiplus\GdipDisposeImage", "UPtr", bmp)
+    }
+    ObjRelease(st)
+    return copia
+}
+
+G_CorDoIcone(cor) {
+    static cache := {}
+    if (cache.HasKey(cor))
+        return cache[cor]
+    VarSetCapacity(cm, 100, 0)                      ; matriz 5x5: R,G,B viram a cor e o A fica multiplicado
+    NumPut(((cor >> 24) & 0xFF) / 255, cm, 72, "Float")      ; [3][3]
+    NumPut(((cor >> 16) & 0xFF) / 255, cm, 80, "Float")      ; [4][0]
+    NumPut(((cor >> 8) & 0xFF) / 255, cm, 84, "Float")       ; [4][1]
+    NumPut((cor & 0xFF) / 255, cm, 88, "Float")              ; [4][2]
+    NumPut(1, cm, 96, "Float")                               ; [4][4]
+    ia := 0
+    DllCall("gdiplus\GdipCreateImageAttributes", "UPtr*", ia)
+    DllCall("gdiplus\GdipSetImageAttributesColorMatrix", "UPtr", ia, "Int", 1, "Int", 1, "Ptr", &cm, "Ptr", 0, "Int", 0)
+    cache[cor] := ia
+    return ia
+}
+
+; Desenha o icone "nome" (tam = 14, 16 ou 18) com a cor.
+G_Icone(g, nome, x, y, tam, cor) {
+    global UI
+    mapa := UI_IconeIndice()
+    idx := mapa[nome]
+    folha := UI.folhas[tam]
+    if (idx = "" || !folha)
+        return
+    cel := tam + 4                                  ; cada icone tem 2px de borda transparente
+    DllCall("gdiplus\GdipDrawImageRectRect", "UPtr", g, "UPtr", folha, "Float", Round(x), "Float", Round(y), "Float", tam, "Float", tam
+        , "Float", idx * cel + 2, "Float", 2, "Float", tam, "Float", tam, "Int", 2, "UPtr", G_CorDoIcone(cor), "Ptr", 0, "Ptr", 0)
+}
+
+; ---------------- janela ----------------
+UI_Criar() {
     global
-    local i, nome
-    Gui, Painel:New, -MaximizeBox +HwndPainelHwnd, FischMacro
-    Gui, Painel:Color, 14161B, 0F1115            ; fundo da janela e da caixa do link do Discord
+    local i, t, f, r
+    G_Iniciar()
+    UI := {w: 900, h: 640, areas: [], hover: "", menu: "", ancora: {}, esperando: false, espT: 0, folhas: {}
+        , status: "Pronto! Clica em Iniciar.", fundo: 0}
+    Paletas := UI_Paletas()
+    if (!Paletas.HasKey(Tema))
+        Tema := "oceano"
+    Paleta := Paletas[Tema]
+    for i, t in [14, 16, 18]
+        UI.folhas[t] := G_BitmapDeBase64(UI_FolhaB64(t))
+    UI.bmp := G_NovoBitmap(UI.w, UI.h), UI.g := G_Graficos(UI.bmp)
+    UI_FazerFundo()
+
+    Gui, Painel:New, -Caption +MinimizeBox -DPIScale +HwndPainelHwnd, FischMacro
     Gui, Painel:Margin, 0, 0
-    for i, nome in ["Vara", "Minigame", "Extras", "Totens", "Ajuda"]
-        Abas[nome] := []
-    Grupos := {}
-    Grupos["Vara"] := ["Oppressor", "Black Fairy"]
-    Grupos["Tecla"] := ["Clique direito", "F", "E", "Q", "R", "T", "G", "Z", "X", "C", "V", "Shift"]
-    Grupos["SlotVara"] := ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
-    Grupos["SlotTroca"] := ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
-    Grupos["Resumo"] := ["Nunca", "10 min", "30 min", "1 hora"]
-    Grupos["Timer"] := ["Nunca", "30 min", "1 hora", "2 horas", "3 horas", "5 horas", "8 horas"]
-    Grupos["SlotSundial"] := ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
-    Grupos["SlotAurora"] := ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
-    Toggles := ["Conferir", "Parry", "Parry2", "SJ", "Marcas", "Log", "Fotos", "Avisos", "Vigia", "Sundial", "Aurora", "ProcurarUpdate"]
-    Gui, Painel:Font, s20 bold cF2F4F8, Segoe UI Semibold
-    Gui, Painel:Add, Text, x28 y12 w170 h40 BackgroundTrans, % "FischMacro"
-    Gui, Painel:Add, Progress, x196 y24 w46 h20 Background1E3556 -E0x20000 Disabled
-    Gui, Painel:Font, s9 bold c4F9DFF, Segoe UI
-    Gui, Painel:Add, Text, x196 y24 w46 h20 BackgroundTrans Center +0x200, % "v" VersaoMacro ""
-    Gui, Painel:Font, s9 norm c8B93A3, Segoe UI
-    Gui, Painel:Add, Text, x30 y50 w500 h18 BackgroundTrans, % "Macro de pesca do Fisch  •  Oppressor e Black Fairy"
-    Gui, Painel:Add, Progress, x500 y24 w190 h30 Background1F7A4D -E0x20000 Disabled vUpdBg Hidden
-    Gui, Painel:Font, s10 bold cFFFFFF, Segoe UI
-    Gui, Painel:Add, Text, x500 y24 w190 h30 BackgroundTrans Center +0x200 vUpdTxt gPainelAtualizar Hidden, % "Atualizar"
-    Gui, Painel:Add, Progress, x704 y18 w152 h42 Background2F6BD8 -E0x20000 Disabled
-    Gui, Painel:Font, s11 norm cFFFFFF, Segoe UI Symbol
-    Gui, Painel:Add, Text, x704 y18 w26 h42 BackgroundTrans Center +0x200 gPainelIniciar, % "▶"
-    Gui, Painel:Font, s12 bold cFFFFFF, Segoe UI
-    Gui, Painel:Add, Text, x730 y18 w126 h42 BackgroundTrans +0x200 gPainelIniciar, % "INICIAR"
-    Gui, Painel:Add, Progress, x0 y76 w880 h1 Background2A2E3A -E0x20000 Disabled
-    Gui, Painel:Add, Progress, x190 y77 w1 h523 Background2A2E3A -E0x20000 Disabled
-    Gui, Painel:Add, Progress, x14 y101 w4 h24 Background4F9DFF -E0x20000 Disabled vNavBarVara
-    Gui, Painel:Font, s12 norm c4F9DFF, Segoe UI Symbol
-    Gui, Painel:Add, Text, x28 y96 w30 h34 +0x200 vNavIcAVara gPainelNav, % "⚓"
-    Gui, Painel:Font, s12 norm c5C6474, Segoe UI Symbol
-    Gui, Painel:Add, Text, x28 y96 w30 h34 +0x200 vNavIcIVara gPainelNav, % "⚓"
-    Gui, Painel:Font, s11 bold cF2F4F8, Segoe UI
-    Gui, Painel:Add, Text, x60 y96 w120 h34 +0x200 vNavAVara gPainelNav, % "Vara"
-    Gui, Painel:Font, s11 norm c8B93A3, Segoe UI
-    Gui, Painel:Add, Text, x60 y96 w120 h34 +0x200 vNavIVara gPainelNav, % "Vara"
-    Gui, Painel:Add, Progress, x14 y145 w4 h24 Background4F9DFF -E0x20000 Disabled vNavBarMinigame
-    Gui, Painel:Font, s12 norm c4F9DFF, Segoe UI Symbol
-    Gui, Painel:Add, Text, x28 y140 w30 h34 +0x200 vNavIcAMinigame gPainelNav, % "⚔"
-    Gui, Painel:Font, s12 norm c5C6474, Segoe UI Symbol
-    Gui, Painel:Add, Text, x28 y140 w30 h34 +0x200 vNavIcIMinigame gPainelNav, % "⚔"
-    Gui, Painel:Font, s11 bold cF2F4F8, Segoe UI
-    Gui, Painel:Add, Text, x60 y140 w120 h34 +0x200 vNavAMinigame gPainelNav, % "Minigame"
-    Gui, Painel:Font, s11 norm c8B93A3, Segoe UI
-    Gui, Painel:Add, Text, x60 y140 w120 h34 +0x200 vNavIMinigame gPainelNav, % "Minigame"
-    Gui, Painel:Add, Progress, x14 y189 w4 h24 Background4F9DFF -E0x20000 Disabled vNavBarExtras
-    Gui, Painel:Font, s12 norm c4F9DFF, Segoe UI Symbol
-    Gui, Painel:Add, Text, x28 y184 w30 h34 +0x200 vNavIcAExtras gPainelNav, % "⚡"
-    Gui, Painel:Font, s12 norm c5C6474, Segoe UI Symbol
-    Gui, Painel:Add, Text, x28 y184 w30 h34 +0x200 vNavIcIExtras gPainelNav, % "⚡"
-    Gui, Painel:Font, s11 bold cF2F4F8, Segoe UI
-    Gui, Painel:Add, Text, x60 y184 w120 h34 +0x200 vNavAExtras gPainelNav, % "Extras"
-    Gui, Painel:Font, s11 norm c8B93A3, Segoe UI
-    Gui, Painel:Add, Text, x60 y184 w120 h34 +0x200 vNavIExtras gPainelNav, % "Extras"
-    Gui, Painel:Add, Progress, x14 y233 w4 h24 Background4F9DFF -E0x20000 Disabled vNavBarTotens
-    Gui, Painel:Font, s12 norm c4F9DFF, Segoe UI Symbol
-    Gui, Painel:Add, Text, x28 y228 w30 h34 +0x200 vNavIcATotens gPainelNav, % "☾"
-    Gui, Painel:Font, s12 norm c5C6474, Segoe UI Symbol
-    Gui, Painel:Add, Text, x28 y228 w30 h34 +0x200 vNavIcITotens gPainelNav, % "☾"
-    Gui, Painel:Font, s11 bold cF2F4F8, Segoe UI
-    Gui, Painel:Add, Text, x60 y228 w120 h34 +0x200 vNavATotens gPainelNav, % "Totens"
-    Gui, Painel:Font, s11 norm c8B93A3, Segoe UI
-    Gui, Painel:Add, Text, x60 y228 w120 h34 +0x200 vNavITotens gPainelNav, % "Totens"
-    Gui, Painel:Add, Progress, x14 y277 w4 h24 Background4F9DFF -E0x20000 Disabled vNavBarAjuda
-    Gui, Painel:Font, s12 norm c4F9DFF, Segoe UI Symbol
-    Gui, Painel:Add, Text, x28 y272 w30 h34 +0x200 vNavIcAAjuda gPainelNav, % "ℹ"
-    Gui, Painel:Font, s12 norm c5C6474, Segoe UI Symbol
-    Gui, Painel:Add, Text, x28 y272 w30 h34 +0x200 vNavIcIAjuda gPainelNav, % "ℹ"
-    Gui, Painel:Font, s11 bold cF2F4F8, Segoe UI
-    Gui, Painel:Add, Text, x60 y272 w120 h34 +0x200 vNavAAjuda gPainelNav, % "Ajuda"
-    Gui, Painel:Font, s11 norm c8B93A3, Segoe UI
-    Gui, Painel:Add, Text, x60 y272 w120 h34 +0x200 vNavIAjuda gPainelNav, % "Ajuda"
-    Gui, Painel:Font, s8 norm c5C6474, Segoe UI
-    Gui, Painel:Add, Text, x28 y536 w150 h44, % "" TeclaLigar " começa/para no jogo`n" TeclaPainel " volta pra cá"
-    Gui, Painel:Font, s16 bold cF2F4F8, Segoe UI Semibold
-    PainelAdd("Vara", "Text", "x214 y88 w640 h32", "Vara e hotbar")
-    Gui, Painel:Font, s9 norm c8B93A3, Segoe UI
-    PainelAdd("Vara", "Text", "x216 y122 w640 h18", "Qual vara o macro joga e onde ela fica na sua hotbar.")
-    PainelAdd("Vara", "Progress", "x214 y150 w642 h146 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Vara", "Text", "x232 y162 w606 h16 BackgroundTrans", "VARA  (use a skin padrão)")
-    PainelAdd("Vara", "Progress", "x232 y176 w200 h40 Background272B36 -E0x20000 Disabled vChipP_Vara_1")
-    Gui, Painel:Font, s11 bold cF2F4F8, Segoe UI
-    PainelAdd("Vara", "Text", "x232 y176 w200 h40 BackgroundTrans Center +0x200 vChipT_Vara_1 gPainelChip", "Oppressor")
-    PainelAdd("Vara", "Progress", "x442 y176 w200 h40 Background272B36 -E0x20000 Disabled vChipP_Vara_2")
-    PainelAdd("Vara", "Text", "x442 y176 w200 h40 BackgroundTrans Center +0x200 vChipT_Vara_2 gPainelChip", "Black Fairy")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Vara", "Text", "x232 y228 w400 h16 BackgroundTrans", "TECLA ESPECIAL  (a mesma que você usa no Fisch)")
-    PainelAdd("Vara", "Progress", "x232 y250 w92 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_1")
-    Gui, Painel:Font, s9 bold cF2F4F8, Segoe UI
-    PainelAdd("Vara", "Text", "x232 y250 w92 h28 BackgroundTrans Center +0x200 vChipT_Tecla_1 gPainelChip", "Clique dir.")
-    PainelAdd("Vara", "Progress", "x330 y250 w30 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_2")
-    PainelAdd("Vara", "Text", "x330 y250 w30 h28 BackgroundTrans Center +0x200 vChipT_Tecla_2 gPainelChip", "F")
-    PainelAdd("Vara", "Progress", "x366 y250 w30 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_3")
-    PainelAdd("Vara", "Text", "x366 y250 w30 h28 BackgroundTrans Center +0x200 vChipT_Tecla_3 gPainelChip", "E")
-    PainelAdd("Vara", "Progress", "x402 y250 w30 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_4")
-    PainelAdd("Vara", "Text", "x402 y250 w30 h28 BackgroundTrans Center +0x200 vChipT_Tecla_4 gPainelChip", "Q")
-    PainelAdd("Vara", "Progress", "x438 y250 w30 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_5")
-    PainelAdd("Vara", "Text", "x438 y250 w30 h28 BackgroundTrans Center +0x200 vChipT_Tecla_5 gPainelChip", "R")
-    PainelAdd("Vara", "Progress", "x474 y250 w30 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_6")
-    PainelAdd("Vara", "Text", "x474 y250 w30 h28 BackgroundTrans Center +0x200 vChipT_Tecla_6 gPainelChip", "T")
-    PainelAdd("Vara", "Progress", "x510 y250 w30 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_7")
-    PainelAdd("Vara", "Text", "x510 y250 w30 h28 BackgroundTrans Center +0x200 vChipT_Tecla_7 gPainelChip", "G")
-    PainelAdd("Vara", "Progress", "x546 y250 w30 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_8")
-    PainelAdd("Vara", "Text", "x546 y250 w30 h28 BackgroundTrans Center +0x200 vChipT_Tecla_8 gPainelChip", "Z")
-    PainelAdd("Vara", "Progress", "x582 y250 w30 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_9")
-    PainelAdd("Vara", "Text", "x582 y250 w30 h28 BackgroundTrans Center +0x200 vChipT_Tecla_9 gPainelChip", "X")
-    PainelAdd("Vara", "Progress", "x618 y250 w30 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_10")
-    PainelAdd("Vara", "Text", "x618 y250 w30 h28 BackgroundTrans Center +0x200 vChipT_Tecla_10 gPainelChip", "C")
-    PainelAdd("Vara", "Progress", "x654 y250 w30 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_11")
-    PainelAdd("Vara", "Text", "x654 y250 w30 h28 BackgroundTrans Center +0x200 vChipT_Tecla_11 gPainelChip", "V")
-    PainelAdd("Vara", "Progress", "x690 y250 w50 h28 Background272B36 -E0x20000 Disabled vChipP_Tecla_12")
-    PainelAdd("Vara", "Text", "x690 y250 w50 h28 BackgroundTrans Center +0x200 vChipT_Tecla_12 gPainelChip", "Shift")
-    PainelAdd("Vara", "Progress", "x214 y306 w642 h112 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Vara", "Text", "x232 y318 w606 h16 BackgroundTrans", "HOTBAR")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Vara", "Text", "x232 y332 w120 h28 BackgroundTrans +0x200", "Slot da vara")
-    PainelAdd("Vara", "Progress", "x360 y332 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotVara_1")
-    Gui, Painel:Font, s10 bold cF2F4F8, Segoe UI
-    PainelAdd("Vara", "Text", "x360 y332 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotVara_1 gPainelChip", "1")
-    PainelAdd("Vara", "Progress", "x393 y332 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotVara_2")
-    PainelAdd("Vara", "Text", "x393 y332 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotVara_2 gPainelChip", "2")
-    PainelAdd("Vara", "Progress", "x426 y332 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotVara_3")
-    PainelAdd("Vara", "Text", "x426 y332 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotVara_3 gPainelChip", "3")
-    PainelAdd("Vara", "Progress", "x459 y332 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotVara_4")
-    PainelAdd("Vara", "Text", "x459 y332 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotVara_4 gPainelChip", "4")
-    PainelAdd("Vara", "Progress", "x492 y332 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotVara_5")
-    PainelAdd("Vara", "Text", "x492 y332 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotVara_5 gPainelChip", "5")
-    PainelAdd("Vara", "Progress", "x525 y332 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotVara_6")
-    PainelAdd("Vara", "Text", "x525 y332 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotVara_6 gPainelChip", "6")
-    PainelAdd("Vara", "Progress", "x558 y332 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotVara_7")
-    PainelAdd("Vara", "Text", "x558 y332 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotVara_7 gPainelChip", "7")
-    PainelAdd("Vara", "Progress", "x591 y332 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotVara_8")
-    PainelAdd("Vara", "Text", "x591 y332 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotVara_8 gPainelChip", "8")
-    PainelAdd("Vara", "Progress", "x624 y332 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotVara_9")
-    PainelAdd("Vara", "Text", "x624 y332 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotVara_9 gPainelChip", "9")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Vara", "Text", "x232 y370 w120 h28 BackgroundTrans +0x200", "Slot de troca")
-    PainelAdd("Vara", "Progress", "x360 y370 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotTroca_1")
-    Gui, Painel:Font, s10 bold cF2F4F8, Segoe UI
-    PainelAdd("Vara", "Text", "x360 y370 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotTroca_1 gPainelChip", "1")
-    PainelAdd("Vara", "Progress", "x393 y370 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotTroca_2")
-    PainelAdd("Vara", "Text", "x393 y370 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotTroca_2 gPainelChip", "2")
-    PainelAdd("Vara", "Progress", "x426 y370 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotTroca_3")
-    PainelAdd("Vara", "Text", "x426 y370 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotTroca_3 gPainelChip", "3")
-    PainelAdd("Vara", "Progress", "x459 y370 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotTroca_4")
-    PainelAdd("Vara", "Text", "x459 y370 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotTroca_4 gPainelChip", "4")
-    PainelAdd("Vara", "Progress", "x492 y370 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotTroca_5")
-    PainelAdd("Vara", "Text", "x492 y370 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotTroca_5 gPainelChip", "5")
-    PainelAdd("Vara", "Progress", "x525 y370 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotTroca_6")
-    PainelAdd("Vara", "Text", "x525 y370 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotTroca_6 gPainelChip", "6")
-    PainelAdd("Vara", "Progress", "x558 y370 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotTroca_7")
-    PainelAdd("Vara", "Text", "x558 y370 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotTroca_7 gPainelChip", "7")
-    PainelAdd("Vara", "Progress", "x591 y370 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotTroca_8")
-    PainelAdd("Vara", "Text", "x591 y370 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotTroca_8 gPainelChip", "8")
-    PainelAdd("Vara", "Progress", "x624 y370 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotTroca_9")
-    PainelAdd("Vara", "Text", "x624 y370 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotTroca_9 gPainelChip", "9")
-    PainelAdd("Vara", "Progress", "x214 y432 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_Conferir")
-    PainelAdd("Vara", "Progress", "x232 y432 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_Conferir")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Vara", "Text", "x214 y432 w36 h18 BackgroundTrans vTglC_Conferir gPainelToggle", "")
-    PainelAdd("Vara", "Text", "x262 y430 w600 h22 BackgroundTrans +0x200 vTglL_Conferir gPainelToggle", "Conferir se a vara tá na mão antes de cada lançamento (olha a hotbar)")
-    Gui, Painel:Font, s8 norm c8B93A3, Segoe UI
-    PainelAdd("Vara", "Text", "x214 y458 w642 h18 vCtlAviso", "")
-    Gui, Painel:Font, s16 bold cF2F4F8, Segoe UI Semibold
-    PainelAdd("Minigame", "Text", "x214 y88 w640 h32", "Minigame")
-    Gui, Painel:Font, s9 norm c8B93A3, Segoe UI
-    PainelAdd("Minigame", "Text", "x216 y122 w640 h18", "O que o macro faz enquanto o peixe tá no minigame.")
-    PainelAdd("Minigame", "Progress", "x214 y150 w314 h112 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Minigame", "Text", "x232 y162 w278 h16 BackgroundTrans", "OPPRESSOR")
-    PainelAdd("Minigame", "Progress", "x232 y184 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_Parry")
-    PainelAdd("Minigame", "Progress", "x250 y184 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_Parry")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Minigame", "Text", "x232 y184 w36 h18 BackgroundTrans vTglC_Parry gPainelToggle", "")
-    PainelAdd("Minigame", "Text", "x280 y182 w250 h22 BackgroundTrans +0x200 vTglL_Parry gPainelToggle", "Parry (caixa acesa)")
-    PainelAdd("Minigame", "Progress", "x232 y220 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_Parry2")
-    PainelAdd("Minigame", "Progress", "x250 y220 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_Parry2")
-    PainelAdd("Minigame", "Text", "x232 y220 w36 h18 BackgroundTrans vTglC_Parry2 gPainelToggle", "")
-    PainelAdd("Minigame", "Text", "x280 y218 w250 h22 BackgroundTrans +0x200 vTglL_Parry2 gPainelToggle", "2º parry (bola que volta)")
-    PainelAdd("Minigame", "Progress", "x542 y150 w314 h112 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Minigame", "Text", "x560 y162 w278 h16 BackgroundTrans", "BLACK FAIRY")
-    PainelAdd("Minigame", "Progress", "x560 y184 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_SJ")
-    PainelAdd("Minigame", "Progress", "x578 y184 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_SJ")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Minigame", "Text", "x560 y184 w36 h18 BackgroundTrans vTglC_SJ gPainelToggle", "")
-    PainelAdd("Minigame", "Text", "x608 y182 w250 h22 BackgroundTrans +0x200 vTglL_SJ gPainelToggle", "Soul Judgement")
-    PainelAdd("Minigame", "Progress", "x214 y276 w642 h150 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Minigame", "Text", "x232 y288 w606 h16 BackgroundTrans", "FERRAMENTAS  (pra conferir e pro Claude analisar)")
-    PainelAdd("Minigame", "Progress", "x232 y310 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_Marcas")
-    PainelAdd("Minigame", "Progress", "x250 y310 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_Marcas")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Minigame", "Text", "x232 y310 w36 h18 BackgroundTrans vTglC_Marcas gPainelToggle", "")
-    PainelAdd("Minigame", "Text", "x280 y308 w520 h22 BackgroundTrans +0x200 vTglL_Marcas gPainelToggle", "Marcadores coloridos na tela  (F4 liga/desliga)")
-    PainelAdd("Minigame", "Progress", "x232 y346 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_Log")
-    PainelAdd("Minigame", "Progress", "x250 y346 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_Log")
-    PainelAdd("Minigame", "Text", "x232 y346 w36 h18 BackgroundTrans vTglC_Log gPainelToggle", "")
-    PainelAdd("Minigame", "Text", "x280 y344 w520 h22 BackgroundTrans +0x200 vTglL_Log gPainelToggle", "Gravar log e diário  (FischMacro_log5.csv e FischMacro_diario.txt)")
-    PainelAdd("Minigame", "Progress", "x232 y382 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_Fotos")
-    PainelAdd("Minigame", "Progress", "x250 y382 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_Fotos")
-    PainelAdd("Minigame", "Text", "x232 y382 w36 h18 BackgroundTrans vTglC_Fotos gPainelToggle", "")
-    PainelAdd("Minigame", "Text", "x280 y380 w520 h22 BackgroundTrans +0x200 vTglL_Fotos gPainelToggle", "Fotos do 2º parry / Soul Judgement  (ocupam espaço: deixe desligado)")
-    Gui, Painel:Font, s16 bold cF2F4F8, Segoe UI Semibold
-    PainelAdd("Extras", "Text", "x214 y88 w640 h32", "Extras")
-    Gui, Painel:Font, s9 norm c8B93A3, Segoe UI
-    PainelAdd("Extras", "Text", "x216 y122 w640 h18", "Avisos no Discord, timer e o vigia anti-trava.")
-    PainelAdd("Extras", "Progress", "x214 y150 w642 h158 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Extras", "Text", "x232 y162 w606 h16 BackgroundTrans", "DISCORD")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Extras", "Edit", "x232 y176 w500 h26 vCtlDiscordURL Password gPainelOpcao")
-    PainelAdd("Extras", "Progress", "x744 y175 w94 h28 Background2F6BD8 -E0x20000 Disabled")
-    Gui, Painel:Font, s10 bold cFFFFFF, Segoe UI
-    PainelAdd("Extras", "Text", "x744 y175 w94 h28 BackgroundTrans Center +0x200 gPainelTestarDiscord", "Testar")
-    Gui, Painel:Font, s8 norm c5C6474, Segoe UI
-    PainelAdd("Extras", "Text", "x232 y206 w600 h16 BackgroundTrans", "Link do webhook: no Discord, editar canal › Integrações › Webhooks › Novo webhook › Copiar URL")
-    PainelAdd("Extras", "Progress", "x232 y232 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_Avisos")
-    PainelAdd("Extras", "Progress", "x250 y232 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_Avisos")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Extras", "Text", "x232 y232 w36 h18 BackgroundTrans vTglC_Avisos gPainelToggle", "")
-    PainelAdd("Extras", "Text", "x280 y230 w520 h22 BackgroundTrans +0x200 vTglL_Avisos gPainelToggle", "Avisar quando ligar/parar, travar ou o Roblox fechar")
-    PainelAdd("Extras", "Text", "x232 y266 w130 h28 BackgroundTrans +0x200", "Resumo a cada")
-    PainelAdd("Extras", "Progress", "x368 y266 w64 h28 Background272B36 -E0x20000 Disabled vChipP_Resumo_1")
-    Gui, Painel:Font, s9 bold cF2F4F8, Segoe UI
-    PainelAdd("Extras", "Text", "x368 y266 w64 h28 BackgroundTrans Center +0x200 vChipT_Resumo_1 gPainelChip", "Nunca")
-    PainelAdd("Extras", "Progress", "x438 y266 w64 h28 Background272B36 -E0x20000 Disabled vChipP_Resumo_2")
-    PainelAdd("Extras", "Text", "x438 y266 w64 h28 BackgroundTrans Center +0x200 vChipT_Resumo_2 gPainelChip", "10 min")
-    PainelAdd("Extras", "Progress", "x508 y266 w64 h28 Background272B36 -E0x20000 Disabled vChipP_Resumo_3")
-    PainelAdd("Extras", "Text", "x508 y266 w64 h28 BackgroundTrans Center +0x200 vChipT_Resumo_3 gPainelChip", "30 min")
-    PainelAdd("Extras", "Progress", "x578 y266 w64 h28 Background272B36 -E0x20000 Disabled vChipP_Resumo_4")
-    PainelAdd("Extras", "Text", "x578 y266 w64 h28 BackgroundTrans Center +0x200 vChipT_Resumo_4 gPainelChip", "1 hora")
-    PainelAdd("Extras", "Progress", "x214 y320 w642 h132 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Extras", "Text", "x232 y332 w606 h16 BackgroundTrans", "SEGURANÇA")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Extras", "Text", "x232 y346 w180 h28 BackgroundTrans +0x200", "Parar sozinho depois de")
-    PainelAdd("Extras", "Progress", "x420 y346 w60 h28 Background272B36 -E0x20000 Disabled vChipP_Timer_1")
-    Gui, Painel:Font, s9 bold cF2F4F8, Segoe UI
-    PainelAdd("Extras", "Text", "x420 y346 w60 h28 BackgroundTrans Center +0x200 vChipT_Timer_1 gPainelChip", "Nunca")
-    PainelAdd("Extras", "Progress", "x486 y346 w60 h28 Background272B36 -E0x20000 Disabled vChipP_Timer_2")
-    PainelAdd("Extras", "Text", "x486 y346 w60 h28 BackgroundTrans Center +0x200 vChipT_Timer_2 gPainelChip", "30 min")
-    PainelAdd("Extras", "Progress", "x552 y346 w40 h28 Background272B36 -E0x20000 Disabled vChipP_Timer_3")
-    PainelAdd("Extras", "Text", "x552 y346 w40 h28 BackgroundTrans Center +0x200 vChipT_Timer_3 gPainelChip", "1 h")
-    PainelAdd("Extras", "Progress", "x598 y346 w40 h28 Background272B36 -E0x20000 Disabled vChipP_Timer_4")
-    PainelAdd("Extras", "Text", "x598 y346 w40 h28 BackgroundTrans Center +0x200 vChipT_Timer_4 gPainelChip", "2 h")
-    PainelAdd("Extras", "Progress", "x644 y346 w40 h28 Background272B36 -E0x20000 Disabled vChipP_Timer_5")
-    PainelAdd("Extras", "Text", "x644 y346 w40 h28 BackgroundTrans Center +0x200 vChipT_Timer_5 gPainelChip", "3 h")
-    PainelAdd("Extras", "Progress", "x690 y346 w40 h28 Background272B36 -E0x20000 Disabled vChipP_Timer_6")
-    PainelAdd("Extras", "Text", "x690 y346 w40 h28 BackgroundTrans Center +0x200 vChipT_Timer_6 gPainelChip", "5 h")
-    PainelAdd("Extras", "Progress", "x736 y346 w40 h28 Background272B36 -E0x20000 Disabled vChipP_Timer_7")
-    PainelAdd("Extras", "Text", "x736 y346 w40 h28 BackgroundTrans Center +0x200 vChipT_Timer_7 gPainelChip", "8 h")
-    PainelAdd("Extras", "Progress", "x232 y386 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_Vigia")
-    PainelAdd("Extras", "Progress", "x250 y386 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_Vigia")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Extras", "Text", "x232 y386 w36 h18 BackgroundTrans vTglC_Vigia gPainelToggle", "")
-    PainelAdd("Extras", "Text", "x280 y384 w520 h22 BackgroundTrans +0x200 vTglL_Vigia gPainelToggle", "Vigia anti-trava")
-    Gui, Painel:Font, s8 norm c8B93A3, Segoe UI
-    PainelAdd("Extras", "Text", "x280 y410 w560 h34 BackgroundTrans", "A cada 3 lançamentos sem peixe guarda e puxa a vara; com 6 avisa no Discord; com 20 (~10 min) para o macro.")
-    Gui, Painel:Font, s16 bold cF2F4F8, Segoe UI Semibold
-    PainelAdd("Totens", "Text", "x214 y88 w640 h32", "Totens")
-    Gui, Painel:Font, s9 norm c8B93A3, Segoe UI
-    PainelAdd("Totens", "Text", "x216 y122 w640 h18", "Sempre de noite com o Sundial e uma Aurora a cada noite.")
-    PainelAdd("Totens", "Progress", "x214 y150 w642 h104 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Totens", "Text", "x232 y162 w606 h16 BackgroundTrans", "SUNDIAL")
-    PainelAdd("Totens", "Progress", "x232 y180 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_Sundial")
-    PainelAdd("Totens", "Progress", "x250 y180 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_Sundial")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Totens", "Text", "x232 y180 w36 h18 BackgroundTrans vTglC_Sundial gPainelToggle", "")
-    PainelAdd("Totens", "Text", "x280 y178 w520 h22 BackgroundTrans +0x200 vTglL_Sundial gPainelToggle", "Se for dia, usa o Sundial (vira noite)")
-    PainelAdd("Totens", "Text", "x232 y214 w60 h28 BackgroundTrans +0x200", "Slot")
-    PainelAdd("Totens", "Progress", "x290 y214 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotSundial_1")
-    Gui, Painel:Font, s10 bold cF2F4F8, Segoe UI
-    PainelAdd("Totens", "Text", "x290 y214 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotSundial_1 gPainelChip", "1")
-    PainelAdd("Totens", "Progress", "x323 y214 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotSundial_2")
-    PainelAdd("Totens", "Text", "x323 y214 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotSundial_2 gPainelChip", "2")
-    PainelAdd("Totens", "Progress", "x356 y214 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotSundial_3")
-    PainelAdd("Totens", "Text", "x356 y214 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotSundial_3 gPainelChip", "3")
-    PainelAdd("Totens", "Progress", "x389 y214 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotSundial_4")
-    PainelAdd("Totens", "Text", "x389 y214 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotSundial_4 gPainelChip", "4")
-    PainelAdd("Totens", "Progress", "x422 y214 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotSundial_5")
-    PainelAdd("Totens", "Text", "x422 y214 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotSundial_5 gPainelChip", "5")
-    PainelAdd("Totens", "Progress", "x455 y214 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotSundial_6")
-    PainelAdd("Totens", "Text", "x455 y214 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotSundial_6 gPainelChip", "6")
-    PainelAdd("Totens", "Progress", "x488 y214 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotSundial_7")
-    PainelAdd("Totens", "Text", "x488 y214 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotSundial_7 gPainelChip", "7")
-    PainelAdd("Totens", "Progress", "x521 y214 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotSundial_8")
-    PainelAdd("Totens", "Text", "x521 y214 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotSundial_8 gPainelChip", "8")
-    PainelAdd("Totens", "Progress", "x554 y214 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotSundial_9")
-    PainelAdd("Totens", "Text", "x554 y214 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotSundial_9 gPainelChip", "9")
-    PainelAdd("Totens", "Progress", "x214 y264 w642 h104 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Totens", "Text", "x232 y276 w606 h16 BackgroundTrans", "AURORA")
-    PainelAdd("Totens", "Progress", "x232 y294 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_Aurora")
-    PainelAdd("Totens", "Progress", "x250 y294 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_Aurora")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Totens", "Text", "x232 y294 w36 h18 BackgroundTrans vTglC_Aurora gPainelToggle", "")
-    PainelAdd("Totens", "Text", "x280 y292 w520 h22 BackgroundTrans +0x200 vTglL_Aurora gPainelToggle", "De noite, sem aurora no céu, usa uma Aurora")
-    PainelAdd("Totens", "Text", "x232 y328 w60 h28 BackgroundTrans +0x200", "Slot")
-    PainelAdd("Totens", "Progress", "x290 y328 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotAurora_1")
-    Gui, Painel:Font, s10 bold cF2F4F8, Segoe UI
-    PainelAdd("Totens", "Text", "x290 y328 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotAurora_1 gPainelChip", "1")
-    PainelAdd("Totens", "Progress", "x323 y328 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotAurora_2")
-    PainelAdd("Totens", "Text", "x323 y328 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotAurora_2 gPainelChip", "2")
-    PainelAdd("Totens", "Progress", "x356 y328 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotAurora_3")
-    PainelAdd("Totens", "Text", "x356 y328 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotAurora_3 gPainelChip", "3")
-    PainelAdd("Totens", "Progress", "x389 y328 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotAurora_4")
-    PainelAdd("Totens", "Text", "x389 y328 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotAurora_4 gPainelChip", "4")
-    PainelAdd("Totens", "Progress", "x422 y328 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotAurora_5")
-    PainelAdd("Totens", "Text", "x422 y328 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotAurora_5 gPainelChip", "5")
-    PainelAdd("Totens", "Progress", "x455 y328 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotAurora_6")
-    PainelAdd("Totens", "Text", "x455 y328 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotAurora_6 gPainelChip", "6")
-    PainelAdd("Totens", "Progress", "x488 y328 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotAurora_7")
-    PainelAdd("Totens", "Text", "x488 y328 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotAurora_7 gPainelChip", "7")
-    PainelAdd("Totens", "Progress", "x521 y328 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotAurora_8")
-    PainelAdd("Totens", "Text", "x521 y328 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotAurora_8 gPainelChip", "8")
-    PainelAdd("Totens", "Progress", "x554 y328 w28 h28 Background272B36 -E0x20000 Disabled vChipP_SlotAurora_9")
-    PainelAdd("Totens", "Text", "x554 y328 w28 h28 BackgroundTrans Center +0x200 vChipT_SlotAurora_9 gPainelChip", "9")
-    PainelAdd("Totens", "Progress", "x214 y382 w230 h32 Background2F6BD8 -E0x20000 Disabled")
-    Gui, Painel:Font, s10 bold cFFFFFF, Segoe UI
-    PainelAdd("Totens", "Text", "x214 y382 w230 h32 BackgroundTrans Center +0x200 gPainelTestarHUD", "Testar leitura do canto")
-    Gui, Painel:Font, s8 norm c8B93A3, Segoe UI
-    PainelAdd("Totens", "Text", "x458 y380 w398 h50", "Lê o sol/lua e a aurora no canto de baixo à direita. Só usa totem se ler 2x a mesma coisa. Slot vazio = acabou (avisa no Discord).")
-    Gui, Painel:Font, s8 norm c5C6474, Segoe UI
-    PainelAdd("Totens", "Text", "x214 y438 w642 h18", "Rainbow, Shiny e Mutation: no próximo passo (preciso ver o ícone de cada um ativo).")
-    Gui, Painel:Font, s16 bold cF2F4F8, Segoe UI Semibold
-    PainelAdd("Ajuda", "Text", "x214 y88 w640 h32", "Ajuda")
-    Gui, Painel:Font, s9 norm c8B93A3, Segoe UI
-    PainelAdd("Ajuda", "Text", "x216 y122 w640 h18", "Teclas e dicas.")
-    PainelAdd("Ajuda", "Progress", "x214 y150 w642 h172 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Ajuda", "Text", "x232 y162 w606 h16 BackgroundTrans", "TECLAS  (funcionam com o jogo na frente)")
-    PainelAdd("Ajuda", "Progress", "x232 y178 w44 h22 Background272B36 -E0x20000 Disabled")
-    Gui, Painel:Font, s9 bold cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x232 y178 w44 h22 BackgroundTrans Center +0x200", "" TeclaLigar "")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x288 y178 w540 h22 BackgroundTrans +0x200", "começa / para  (o painelzinho do canto continua)")
-    PainelAdd("Ajuda", "Progress", "x232 y205 w44 h22 Background272B36 -E0x20000 Disabled")
-    Gui, Painel:Font, s9 bold cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x232 y205 w44 h22 BackgroundTrans Center +0x200", "" TeclaRecarregar "")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x288 y205 w540 h22 BackgroundTrans +0x200", "recarrega o macro  (zera as estatísticas)")
-    PainelAdd("Ajuda", "Progress", "x232 y232 w44 h22 Background272B36 -E0x20000 Disabled")
-    Gui, Painel:Font, s9 bold cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x232 y232 w44 h22 BackgroundTrans Center +0x200", "" TeclaFechar "")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x288 y232 w540 h22 BackgroundTrans +0x200", "fecha o macro")
-    PainelAdd("Ajuda", "Progress", "x232 y259 w44 h22 Background272B36 -E0x20000 Disabled")
-    Gui, Painel:Font, s9 bold cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x232 y259 w44 h22 BackgroundTrans Center +0x200", "" TeclaMarcas "")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x288 y259 w540 h22 BackgroundTrans +0x200", "mostra / esconde os marcadores")
-    PainelAdd("Ajuda", "Progress", "x232 y286 w44 h22 Background272B36 -E0x20000 Disabled")
-    Gui, Painel:Font, s9 bold cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x232 y286 w44 h22 BackgroundTrans Center +0x200", "" TeclaPainel "")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x288 y286 w540 h22 BackgroundTrans +0x200", "para e volta pra este painel")
-    PainelAdd("Ajuda", "Progress", "x214 y332 w642 h78 Background1C1F27 -E0x20000 Disabled")
-    Gui, Painel:Font, s8 bold c8B93A3, Segoe UI
-    PainelAdd("Ajuda", "Text", "x232 y344 w606 h16 BackgroundTrans", "ATUALIZAÇÕES  (do GitHub do Alex)")
-    PainelAdd("Ajuda", "Progress", "x232 y364 w18 h18 Background6B7385 -E0x20000 Disabled vTglA_ProcurarUpdate")
-    PainelAdd("Ajuda", "Progress", "x250 y364 w18 h18 Background2A2E3A -E0x20000 Disabled vTglB_ProcurarUpdate")
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    PainelAdd("Ajuda", "Text", "x232 y364 w36 h18 BackgroundTrans vTglC_ProcurarUpdate gPainelToggle", "")
-    PainelAdd("Ajuda", "Text", "x280 y362 w380 h22 BackgroundTrans +0x200 vTglL_ProcurarUpdate gPainelToggle", "Procurar versão nova quando o macro abrir")
-    PainelAdd("Ajuda", "Progress", "x700 y360 w138 h28 Background2F6BD8 -E0x20000 Disabled")
-    Gui, Painel:Font, s10 bold cFFFFFF, Segoe UI
-    PainelAdd("Ajuda", "Text", "x700 y360 w138 h28 BackgroundTrans Center +0x200 gPainelProcurarAgora", "Procurar agora")
-    Gui, Painel:Font, s8 norm c8B93A3, Segoe UI
-    PainelAdd("Ajuda", "Text", "x232 y386 w300 h18 BackgroundTrans", "Versão instalada: v" VersaoMacro "")
-    Gui, Painel:Font, s9 bold c4F9DFF, Segoe UI
-    PainelAdd("Ajuda", "Text", "x214 y418 w16 h18", "•")
-    Gui, Painel:Font, s8 norm c8B93A3, Segoe UI
-    PainelAdd("Ajuda", "Text", "x230 y418 w626 h18", "Tudo que você muda aqui fica salvo no FischMacro.ini (o link do Discord também: não compartilhe esse arquivo).")
-    Gui, Painel:Font, s9 bold c4F9DFF, Segoe UI
-    PainelAdd("Ajuda", "Text", "x214 y437 w16 h18", "•")
-    Gui, Painel:Font, s8 norm c8B93A3, Segoe UI
-    PainelAdd("Ajuda", "Text", "x230 y437 w626 h18", "Se nem um autoclicker conseguir clicar no Roblox, reinicia o PC. Deixa o Roblox em tela cheia (F11).")
-    Gui, Painel:Font, s9 bold c4F9DFF, Segoe UI
-    PainelAdd("Ajuda", "Text", "x214 y456 w16 h18", "•")
-    Gui, Painel:Font, s8 norm c8B93A3, Segoe UI
-    PainelAdd("Ajuda", "Text", "x230 y456 w626 h18", "Fechar esta janela fecha o macro.")
-    Gui, Painel:Add, Progress, x214 y488 w3 h96 Background4F9DFF -E0x20000 Disabled
-    Gui, Painel:Font, s8 bold c4F9DFF, Segoe UI
-    Gui, Painel:Add, Text, x226 y486 w200 h16, % "STATUS"
-    Gui, Painel:Font, s9 norm cC9CED8, Consolas
-    Gui, Painel:Add, Text, x226 y504 w628 h84 vCtlStatus, % "Pronto!"
-    Gui, Painel:Font, s10 norm cF2F4F8, Segoe UI
-    ; --- valores salvos -> chaves e botoezinhos ---
+    Gui, Painel:Color, % UI_Hex(Paleta.bg1), % UI_Hex(Paleta.bg1)
+    ; a "tela" onde tudo e desenhado (0xE = imagem; 0x4000000 = nao pinta por cima da caixa do Discord)
+    Gui, Painel:Add, Picture, % "x0 y0 w" UI.w " h" UI.h " 0xE +0x4000000 HwndUI_Pic"
+    ; a caixa do link do Discord (a unica caixa de texto de verdade; so aparece na aba Extras)
+    f := Max(7, Round(10 * 96 / A_ScreenDPI))
+    Gui, Painel:Font, % "s" f " c" UI_Hex(Paleta.txt), Segoe UI
+    Gui, Painel:Add, Edit, x240 y198 w492 h20 -E0x200 Password vCtlDiscordURL gPainelOpcao HwndUI_Edit Hidden, %DiscordURL%
+    DllCall("SetWindowPos", "Ptr", UI_Edit, "Ptr", 0, "Int", 0, "Int", 0, "Int", 0, "Int", 0, "UInt", 0x13)   ; poe a caixa por cima
+    UI.pic := UI_Pic, UI.edit := UI_Edit
+
+    ; valores salvos -> o que o painel mostra
     CtlConferir := ConferirVara ? 1 : 0, CtlParry := UsarParry ? 1 : 0, CtlParry2 := UsarParry2 ? 1 : 0
     CtlSJ := UsarSJ ? 1 : 0, CtlMarcas := MostrarMarcas ? 1 : 0, CtlLog := GravarLog ? 1 : 0
     CtlFotos := GravarFlagrantes ? 1 : 0, CtlAvisos := DiscordAvisos ? 1 : 0, CtlVigia := UsarVigia ? 1 : 0
     CtlSundial := UsarSundial ? 1 : 0, CtlAurora := UsarAurora ? 1 : 0, CtlProcurarUpdate := ProcurarUpdate ? 1 : 0
+    CtlHover := UsarHover ? 1 : 0
     CtlVara := Vara, CtlTecla := NomeDaTecla(TeclaParry), CtlSlotVara := SlotVara, CtlSlotTroca := SlotTroca
     CtlResumo := TextoDosMinutos(ResumoMin), CtlTimer := TextoDosMinutos(TimerMin)
     CtlSlotSundial := SlotSundial, CtlSlotAurora := SlotAurora
-    GuiControl, Painel:, CtlDiscordURL, %DiscordURL%
-    for i, nome in Toggles
-        PintarToggle(nome, false)
-    for nome in Grupos
-        PintarChips(nome, false)
-    AtualizarAviso()
-    MostrarAba(AbaAtual)
-    Gui, Painel:Show, w880 h600
+
+    OnMessage(0x201, "UI_WM_LBUTTONDOWN")
+    OnMessage(0x203, "UI_WM_LBUTTONDOWN")           ; clique duplo rapido conta como clique tambem
+    OnMessage(0x200, "UI_WM_MOUSEMOVE")
+    OnMessage(0x2A3, "UI_WM_MOUSELEAVE")
+    OnMessage(0x20, "UI_WM_SETCURSOR")
+
+    UI_Desenhar()
+    Gui, Painel:Show, % "w" UI.w " h" UI.h, FischMacro
+    UI_Cantos()
 }
 
-; Poe um controle numa aba (e anota, pra esconder/mostrar junto com a aba).
-PainelAdd(aba, tipo, opcoes, texto := "") {
-    global
-    local h
-    Gui, Painel:Add, %tipo%, %opcoes% Hwndh, %texto%
-    Abas[aba].Push(h)
-    return h
+; Cantos redondos: no Windows 11 o proprio Windows arredonda (bonito, sem serrilhado);
+; no Windows 10 corta a janela com uma "regiao" redonda.
+UI_Cantos() {
+    global PainelHwnd, Paleta
+    ver := StrSplit(A_OSVersion, ".")
+    if (ver.Length() >= 3 && ver[3] >= 22000) {    ; Windows 11
+        DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", PainelHwnd, "UInt", 33, "Int*", 2, "UInt", 4)
+        c := Paleta.cardBd                       ; bordinha da janela na cor do tema (0x00BBGGRR)
+        DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", PainelHwnd, "UInt", 34, "UInt*", ((c & 0xFF) << 16) | (c & 0xFF00) | ((c >> 16) & 0xFF), "UInt", 4)
+    } else
+        WinSet, Region, 0-0 w900 h640 r20-20, ahk_id %PainelHwnd%
 }
 
-; Pinta uma chave: ligada = trilho azul escuro + "bolinha" azul na direita;
-; desligada = "bolinha" cinza na esquerda + trilho escuro.
-PintarToggle(nome, redesenhar := true) {
-    global
-    local ligado
-    ligado := Ctl%nome%
-    GuiControl, % "Painel:+Background" (ligado ? "1E3556" : "6B7385"), TglA_%nome%
-    GuiControl, % "Painel:+Background" (ligado ? "4F9DFF" : "2A2E3A"), TglB_%nome%
-    if (redesenhar)
-        RedesenharPainel()
+; ARGB -> "RRGGBB" (pro Gui Color/Font do AutoHotkey)
+UI_Hex(cor) {
+    return Format("{:06X}", cor & 0xFFFFFF)
 }
 
-; Pinta um grupo de botoezinhos: o escolhido fica azul.
-PintarChips(grupo, redesenhar := true) {
-    global
-    local i, v, sel
-    sel := Ctl%grupo%
-    for i, v in Grupos[grupo] {
-        GuiControl, % "Painel:+Background" ((v = sel) ? "4F9DFF" : "272B36"), ChipP_%grupo%_%i%
-        GuiControl, % "Painel:+c" ((v = sel) ? "FFFFFF" : "AEB4C2"), ChipT_%grupo%_%i%
+; Fundo do tema (degrade + enfeites). Desenhado 1 vez e guardado (UI.fundo).
+UI_FazerFundo() {
+    global UI, Paleta
+    if (UI.fundo)
+        DllCall("gdiplus\GdipDisposeImage", "UPtr", UI.fundo)
+    bmp := G_NovoBitmap(UI.w, UI.h), g := G_Graficos(bmp)
+    b := G_PincelDegrade(0, 0, UI.w, UI.h, Paleta.bg1, Paleta.bg2, true)
+    DllCall("gdiplus\GdipFillRectangle", "UPtr", g, "UPtr", b, "Float", 0, "Float", 0, "Float", UI.w, "Float", UI.h)
+    G_Apagar(b)
+    if (Paleta.deco = "fluent") {
+        G_Luz(g, Paleta.tint, 120, 0, 520)
+    } else if (Paleta.deco = "oceano") {
+        G_Luz(g, 0x590FA3B1, 80, 660, 420)
+        G_Luz(g, 0x2E2F8CFF, 860, -40, 360)
+        Loop, 7                                    ; ondinhas la embaixo
+        {
+            k := A_Index - 1, yb := 520 + k * 17, n := Ceil(UI.w / 10) + 2
+            VarSetCapacity(pts, n * 8, 0)
+            Loop, %n%
+            {
+                x := (A_Index - 1) * 10
+                NumPut(x, pts, (A_Index - 1) * 8, "Float")
+                NumPut(yb + 6 * Sin(x / 70 + k * 1.3), pts, (A_Index - 1) * 8 + 4, "Float")
+            }
+            al := Round((0.035 + 0.01 * Mod(k, 3)) * 255)
+            c := G_Caneta((al << 24) | 0x7FE9F0, 1.4)
+            DllCall("gdiplus\GdipDrawLines", "UPtr", g, "UPtr", c, "Ptr", &pts, "Int", n)
+            G_Apagar(0, c)
+        }
+        Random, , 7                                ; sempre as mesmas bolhinhas
+        Loop, 26
+        {
+            Random, bx, 20.0, 880.0
+            Random, by, 120.0, 620.0
+            Random, br, 1.5, 6.0
+            Random, al, 13, 36
+            G_Circulo(g, (al << 24) | 0xBFF6FF, bx, by, br)
+        }
+    } else if (Paleta.deco = "neon") {
+        G_Luz(g, 0x387C3AED, 900, 0, 520)
+        G_Luz(g, 0x1FEC4899, 0, 640, 420)
+        c := G_Caneta(0x05FFFFFF, 1)              ; gradinha bem fraquinha
+        x := 0
+        while (x < UI.w) {
+            DllCall("gdiplus\GdipDrawLine", "UPtr", g, "UPtr", c, "Float", x + 0.5, "Float", 0, "Float", x + 0.5, "Float", UI.h)
+            x += 28
+        }
+        x := 0
+        while (x < UI.h) {
+            DllCall("gdiplus\GdipDrawLine", "UPtr", g, "UPtr", c, "Float", 0, "Float", x + 0.5, "Float", UI.w, "Float", x + 0.5)
+            x += 28
+        }
+        G_Apagar(0, c)
     }
-    if (redesenhar)
-        RedesenharPainel()
+    G_Linha(g, 0x0FFFFFFF, 0, 64.5, UI.w, 64.5)   ; linha embaixo do cabecalho
+    DllCall("gdiplus\GdipDeleteGraphics", "UPtr", g)
+    UI.fundo := bmp
 }
 
-; Redesenha a janela inteira (assim os textos sempre ficam por cima dos cartoes).
-RedesenharPainel() {
+; Troca de tema (aba Aparencia): refaz o fundo e as cores da caixa do Discord.
+UI_TrocarTema(nome) {
+    global
+    local f
+    Tema := nome, Paleta := Paletas[Tema], CtlTema := Tema
+    UI_FazerFundo()
+    Gui, Painel:Color, % UI_Hex(Paleta.bg1), % UI_Hex(Paleta.bg1)
+    GuiControl, % "Painel:+c" UI_Hex(Paleta.txt), CtlDiscordURL
+    UI_Cantos()
+    SalvarConfig()
+    UI_Desenhar()
+    MiniForcar()
+}
+
+; Pede um redesenho (junta varios pedidos seguidos num so).
+UI_PedirDesenho() {
+    SetTimer, UI_DesenharAgora, -15
+}
+
+UI_DesenharAgora:
+    UI_Desenhar()
+return
+
+; A janela ta aparecendo? (escondida = nem desenha)
+UI_Visivel() {
     global PainelHwnd
-    WinSet, Redraw, , ahk_id %PainelHwnd%
+    return PainelHwnd && DllCall("IsWindowVisible", "Ptr", PainelHwnd)
 }
 
-; Mostra so os controles da aba escolhida e marca ela no menu.
-MostrarAba(nome) {
-    global Abas, AbaAtual
-    for aba, lista in Abas {
-        acao := (aba = nome) ? "Show" : "Hide"
-        for i, h in lista
-            GuiControl, Painel:%acao%, %h%
-        GuiControl, Painel:%acao%, NavBar%aba%           ; risquinho azul
-        GuiControl, Painel:%acao%, NavA%aba%             ; nome branco
-        GuiControl, Painel:%acao%, NavIcA%aba%           ; icone azul
-        acao := (aba = nome) ? "Hide" : "Show"
-        GuiControl, Painel:%acao%, NavI%aba%             ; nome cinza
-        GuiControl, Painel:%acao%, NavIcI%aba%           ; icone cinza
+; Desenha a janela inteira e joga na tela.
+UI_Desenhar() {
+    global UI, AbaAtual, Paleta
+    if (!UI.bmp)
+        return
+    g := UI.g
+    UI.areas := [], UI.ancora := {}
+    DllCall("gdiplus\GdipDrawImageRectI", "UPtr", g, "UPtr", UI.fundo, "Int", 0, "Int", 0, "Int", UI.w, "Int", UI.h)
+    UI_Cabecalho(g)
+    UI_Menu(g)
+    if (AbaAtual = "Vara")
+        UI_AbaVara(g)
+    else if (AbaAtual = "Minigame")
+        UI_AbaMinigame(g)
+    else if (AbaAtual = "Extras")
+        UI_AbaExtras(g)
+    else if (AbaAtual = "Totens")
+        UI_AbaTotens(g)
+    else if (AbaAtual = "Aparencia")
+        UI_AbaAparencia(g)
+    else
+        UI_AbaAjuda(g)
+    UI_Rodape(g)
+    if (UI.menu != "")
+        UI_Lista(g)
+    UI_Mostrar()
+    UI_AjustarDiscord()
+}
+
+; Copia o desenho pro controle de imagem da janela.
+UI_Mostrar() {
+    global UI
+    hbm := 0
+    DllCall("gdiplus\GdipCreateHBITMAPFromBitmap", "UPtr", UI.bmp, "UPtr*", hbm, "UInt", 0xFF000000)
+    velho := DllCall("SendMessage", "Ptr", UI.pic, "UInt", 0x172, "Ptr", 0, "Ptr", hbm, "Ptr")    ; STM_SETIMAGE
+    if (velho)
+        DllCall("DeleteObject", "Ptr", velho)
+    atual := DllCall("SendMessage", "Ptr", UI.pic, "UInt", 0x173, "Ptr", 0, "Ptr", 0, "Ptr")      ; STM_GETIMAGE
+    if (atual != hbm)                               ; o controle fez uma copia: a nossa nao serve mais
+        DllCall("DeleteObject", "Ptr", hbm)
+}
+
+; Guarda um pedaco clicavel.
+UI_Area(id, x, y, w, h) {
+    global UI
+    UI.areas.Push([id, x, y, w, h])
+}
+
+UI_AcharArea(x, y) {
+    global UI
+    i := UI.areas.Length()
+    while (i >= 1) {                                ; de tras pra frente: o que foi desenhado por cima ganha
+        a := UI.areas[i]
+        if (x >= a[2] && x < a[2] + a[4] && y >= a[3] && y < a[3] + a[5])
+            return a[1]
+        i--
     }
-    AbaAtual := nome
-    RedesenharPainel()
+    return ""
 }
 
-; Clicou numa aba do menu (no icone ou no nome).
-PainelNav:
-    MostrarAba(RegExReplace(A_GuiControl, "^Nav(IcA|IcI|A|I)"))   ; "NavIcIExtras" -> "Extras"
+UI_Em(id) {
+    global UI, UsarHover
+    return UsarHover && UI.hover = id && id != ""
+}
+
+; ---------------- pecas ----------------
+UI_Raio() {
+    global Paleta
+    return (Paleta.raio > 8) ? 8 : 6
+}
+
+; Cartao (fundo de cada linha/bloco).
+UI_Card(g, x, y, w, h, cor := "") {
+    global Paleta
+    r := Paleta.raio
+    if (!Paleta.vidro)
+        G_Aura(g, 0x40000000, x, y, w, h, r, 4, 3)   ; sombrinha
+    G_RR(g, (cor = "") ? Paleta.card : cor, x, y, w, h, r)
+    if (Paleta.cardHi >> 24)                       ; brilho do vidro em cima
+        G_RRDegrade(g, Paleta.cardHi, 0x00FFFFFF, x, y, w, h, r, true)
+    G_Borda(g, Paleta.cardBd, x, y, w, h, r)
+}
+
+UI_Tile(g, x, y, icone, tam := 36) {
+    global Paleta
+    G_RR(g, Paleta.tile, x, y, tam, tam, (Paleta.raio > 8) ? 9 : 6)
+    G_Icone(g, icone, x + (tam - 18) / 2, y + (tam - 18) / 2, 18, Paleta.tileIc)
+}
+
+; Linha de opcao: cartao + iconezinho + titulo + explicacao. id = clicavel inteira (chaves).
+UI_Linha(g, y, h, icone, titulo, desc, id := "") {
+    global Paleta
+    x0 := 212, w := 664
+    UI_Card(g, x0, y, w, h)
+    if (id != "") {
+        UI_Area(id, x0, y, w, h)
+        if (UI_Em(id))
+            G_RR(g, Paleta.hover, x0, y, w, h, Paleta.raio)
+    }
+    if (h >= 60) {
+        UI_Tile(g, x0 + 16, y + 13, icone, 36)
+        G_Texto(g, titulo, x0 + 66, y + 11, 420, 22, 14, Paleta.txt, "semi")
+        G_Texto(g, desc, x0 + 66, y + 32, 440, 18, 11.5, Paleta.mut, "normal", 0, true, false, true)
+    } else {                                        ; linha baixinha (abas com 6 opcoes)
+        UI_Tile(g, x0 + 14, y + (h - 32) / 2, icone, 32)
+        G_Texto(g, titulo, x0 + 60, y + 7, 420, 21, 13.5, Paleta.txt, "semi")
+        G_Texto(g, desc, x0 + 60, y + 27, 440, 17, 11, Paleta.mut, "normal", 0, true, false, true)
+    }
+}
+
+; Pinta com a cor de destaque (degrade nos temas com 2 cores).
+UI_Destaque(g, x, y, w, h, r) {
+    global Paleta
+    if (Paleta.brilho)
+        G_Aura(g, (0x70 << 24) | (Paleta.acc & 0xFFFFFF), x, y, w, h, r, 6)
+    if (Paleta.acc = Paleta.acc2)
+        G_RR(g, Paleta.acc, x, y, w, h, r)
+    else
+        G_RRDegrade(g, Paleta.acc, Paleta.acc2, x, y, w, h, r)
+}
+
+UI_CorIconeAcesa() {
+    global Paleta
+    return (Paleta.acc = Paleta.acc2) ? Paleta.acc : Paleta.tileIc
+}
+
+; Chave liga/desliga.
+UI_Toggle(g, x, y, ligado) {
+    global Paleta
+    if (Paleta.toggleWin) {                         ; igual a do Windows 11
+        if (ligado) {
+            G_RR(g, Paleta.acc, x, y, 40, 20, 10)
+            G_Bola(g, 0xFF000000, x + 30, y + 10, 6)
+        } else {
+            G_Borda(g, 0xFF9A9A9A, x, y, 40, 20, 10)
+            G_Bola(g, 0xFFCFCFCF, x + 10, y + 10, 6)
+        }
+        return
+    }
+    if (ligado) {
+        UI_Destaque(g, x, y, 44, 24, 12)
+        G_Bola(g, 0xFFFFFFFF, x + 32, y + 12, 8.5)
+    } else {
+        G_RR(g, Paleta.chip, x, y, 44, 24, 12)
+        G_Borda(g, Paleta.chipBd, x, y, 44, 24, 12)
+        G_Bola(g, Paleta.mut, x + 12, y + 12, 8.5)
+    }
+}
+
+UI_LarguraToggle() {
+    global Paleta
+    return Paleta.toggleWin ? 40 : 44
+}
+
+UI_AlturaToggle() {
+    global Paleta
+    return Paleta.toggleWin ? 20 : 24
+}
+
+; Chave na direita da linha (a linha inteira e clicavel).
+UI_LinhaToggle(g, y, h, icone, titulo, desc, nome) {
+    UI_Linha(g, y, h, icone, titulo, desc, "tgl:" nome)
+    UI_Toggle(g, 876 - 16 - UI_LarguraToggle(), y + (h - UI_AlturaToggle()) / 2, UI_LerCtl(nome))
+}
+
+; Caixinha que abre uma lista (vara, slot, resumo, timer).
+UI_Select(g, x, y, w, h, icone, rotulo, nome) {
+    global Paleta, UI
+    id := "sel:" nome, aberto := (UI.menu = nome), r := UI_Raio()
+    UI_Area(id, x, y, w, h)
+    UI.ancora[nome] := [x, y, w, h]
+    G_RR(g, Paleta.segBg, x, y, w, h, r)
+    if (aberto)
+        G_Borda(g, Paleta.acc, x, y, w, h, r, 1.5)
+    else
+        G_Borda(g, UI_Em(id) ? Paleta.accMeio : Paleta.chipBd, x, y, w, h, r)
+    tx := x + 12
+    if (icone != "") {
+        G_Icone(g, icone, x + 12, y + (h - 16) / 2, 16, Paleta.tileIc)
+        tx := x + 36
+    }
+    G_Texto(g, rotulo, tx, y, w - (tx - x) - 32, h, 13, Paleta.txt, "semi", 0, true, false, true)
+    G_Icone(g, aberto ? "chevron-up" : "chevron-down", x + w - 28, y + (h - 16) / 2, 16, Paleta.mut)
+}
+
+; Botao. estilo: "acc" (cheio, cor de destaque), "sec" (clarinho) ou "verde" (atualizar).
+UI_Botao(g, x, y, w, h, rotulo, icone, id, estilo := "acc", tam := 13) {
+    global Paleta
+    UI_Area(id, x, y, w, h)
+    r := Paleta.toggleWin ? 6 : ((estilo = "acc" || estilo = "verde") ? h / 2 : 7)
+    if (estilo = "acc") {
+        UI_Destaque(g, x, y, w, h, r)
+        corTxt := Paleta.btnTxt
+    } else if (estilo = "verde") {
+        G_RRDegrade(g, 0xFF1F9D5C, 0xFF2BB673, x, y, w, h, r)
+        corTxt := 0xFFFFFFFF
+    } else {
+        G_RR(g, Paleta.accFraco, x, y, w, h, r)
+        corTxt := UI_CorIconeAcesa()
+    }
+    if (UI_Em(id))
+        G_RR(g, 0x1FFFFFFF, x, y, w, h, r)
+    lt := G_Largura(g, rotulo, tam, "semi")
+    tot := lt + (icone != "" ? 24 : 0)
+    x1 := x + (w - tot) / 2
+    if (icone != "") {
+        G_Icone(g, icone, x1, y + (h - 16) / 2, 16, corTxt)
+        x1 += 24
+    }
+    G_Texto(g, rotulo, x1 - 1, y, lt + 4, h, tam, corTxt, "semi")
+}
+
+; Tecla com "relevo" (mostra a tecla especial).
+UI_Teclinha(g, x, y, w, h, rotulo, tam := 12.5) {
+    global Paleta
+    G_RR(g, Paleta.chipBd, x, y + 3, w, h, 7)
+    G_RR(g, Paleta.chip, x, y, w, h, 7)
+    G_Borda(g, Paleta.chipBd, x, y, w, h, 7)
+    G_Texto(g, rotulo, x, y, w, h, tam, Paleta.txt, "semi", 1)
+}
+
+; ---------------- cabecalho e menu ----------------
+UI_Cabecalho(g) {
+    global Paleta, VersaoMacro, UpdNovo, UpdVersao, Armado
+    G_RRDegrade(g, Paleta.logo1, Paleta.logo2, 20, 14, 34, 34, (Paleta.raio > 8) ? 10 : 7)
+    if (Paleta.brilho)
+        G_Aura(g, (0x40 << 24) | (Paleta.acc & 0xFFFFFF), 20, 14, 34, 34, 10, 6)
+    G_Icone(g, "fishing-rod", 28, 22, 18, Paleta.logoIc)
+    G_Texto(g, "FischMacro", 66, 12, 200, 28, 19, Paleta.txt, "semi")
+    lt := G_Largura(g, "FischMacro", 19, "semi")
+    px := 66 + lt + 10
+    G_RR(g, Paleta.accFraco, px, 19, 40, 20, 10)
+    G_Texto(g, "v" VersaoMacro, px, 19, 40, 20, 11, UI_CorIconeAcesa(), "semi", 1)
+    G_Texto(g, "Oppressor, Black Fairy e varas normais", 67, 39, 400, 16, 10.5, Paleta.dim)
+    UI_Area("arrastar", 0, 0, 900, 64)              ; segurar no cabecalho arrasta a janela
+    if (UpdNovo)
+        UI_Botao(g, 500, 14, 156, 36, "Atualizar pra v" UpdVersao, "download", "btn:PainelAtualizar", "verde", 12.5)
+    UI_Botao(g, 668, 14, 136, 36, "Iniciar", "play", "btn:PainelIniciar", "acc", 13.5)
+    ; minimizar e fechar
+    UI_Area("min", 816, 14, 36, 36)
+    if (UI_Em("min"))
+        G_RR(g, 0x14FFFFFF, 816, 14, 36, 36, 8)
+    G_Icone(g, "minus", 825, 23, 18, Paleta.mut)
+    UI_Area("fechar", 852, 14, 36, 36)
+    if (UI_Em("fechar"))
+        G_RR(g, Paleta.perigo, 852, 14, 36, 36, 8)
+    G_Icone(g, "x", 861, 23, 18, UI_Em("fechar") ? 0xFFFFFFFF : Paleta.mut)
+}
+
+UI_Menu(g) {
+    global Paleta, AbaAtual, TeclaLigar, TeclaPainel
+    itens := [["Vara", "fishing-rod", "Vara"], ["Minigame", "swords", "Minigame"], ["Extras", "zap", "Extras"]
+        , ["Totens", "moon-star", "Totens"], ["Aparencia", "palette", "Aparência"], ["Ajuda", "info", "Ajuda"]]
+    y := 80
+    for i, it in itens {
+        sel := (it[1] = AbaAtual), id := "nav:" it[1]
+        UI_Area(id, 12, y, 180, 40)
+        if (sel) {
+            G_RR(g, Paleta.navSel, 12, y, 180, 40, UI_Raio())
+            UI_Destaque(g, 12, y + 12, 3, 16, 1.5)
+        } else if (UI_Em(id))
+            G_RR(g, Paleta.hover, 12, y, 180, 40, UI_Raio())
+        G_Icone(g, it[2], 30, y + 11, 18, sel ? UI_CorIconeAcesa() : Paleta.navMut)
+        G_Texto(g, it[3], 60, y, 125, 40, 13.5, sel ? Paleta.navTxt : Paleta.navMut, sel ? "semi" : "normal")
+        y += 46
+    }
+    G_Texto(g, NomeDaTecla(TeclaLigar) "   começa / para", 24, 584, 170, 16, 10.5, Paleta.dim)
+    G_Texto(g, NomeDaTecla(TeclaPainel) "   volta pra cá", 24, 602, 170, 16, 10.5, Paleta.dim)
+}
+
+UI_Titulo(g, titulo, frase) {
+    global Paleta
+    G_Texto(g, titulo, 212, 74, 600, 32, 22, Paleta.txt, "semi")
+    G_Texto(g, frase, 213, 107, 640, 18, 12, Paleta.mut)
+}
+
+; ---------------- estatisticas e status (embaixo, em todas as abas) ----------------
+UI_Rodape(g) {
+    global Paleta, Minigames, Lancamentos, Parries, Parries2, SJs, Vara, UI, Rodando, TelaAviso
+    ms := SessaoAtualMs(), mins := ms // 60000
+    tempo := (mins >= 60) ? (mins // 60) "h" Format("{:02}", Mod(mins, 60)) : mins "min"
+    porHora := (ms >= 60000) ? Round(Minigames * 3600000 / ms) : "-"
+    if (Vara = "Oppressor")
+        quarto := ["shield", "Parries", Parries " + " Parries2]
+    else if (Vara = "Black Fairy")
+        quarto := ["sparkles", "Soul Judgement", SJs]
+    else
+        quarto := ["mouse-pointer-click", "Lançou", Lancamentos]
+    dados := [["clock", "Tempo", tempo], ["fish", "Peixes", Minigames], ["gauge", "Por hora", porHora], quarto]
+    cw := (664 - 3 * 8) / 4
+    for i, d in dados {
+        x := 212 + (i - 1) * (cw + 8)
+        UI_Card(g, x, 500, cw, 62)
+        G_Icone(g, d[1], x + 14, 513, 14, Paleta.mut)
+        G_Texto(g, d[2], x + 34, 511, cw - 40, 16, 11, Paleta.mut)
+        G_Texto(g, d[3], x + 14, 530, cw - 24, 26, 19, Paleta.txt, "semi")
+    }
+    ; linha de status
+    txt := UI.status
+    p := InStr(txt, "`n")
+    if (p)
+        txt := SubStr(txt, 1, p - 1)
+    ruim := RegExMatch(txt, "i)^(nao |não |parei|aviso|o roblox fechou|vigia)")
+    UI_Card(g, 212, 572, 664, 40, Paleta.statusBg)
+    G_Bola(g, ruim ? Paleta.aviso : (Rodando ? Paleta.ok : Paleta.ok), 232, 592, 4.5)
+    G_Texto(g, txt, 246, 572, 616, 40, 12, Paleta.txt, "normal", 0, true, false, true)
+}
+
+; ---------------- abas ----------------
+UI_AbaVara(g) {
+    global Paleta, Vara, CtlTecla, CtlSlotVara, CtlSlotTroca, UI
+    UI_Titulo(g, "Vara e hotbar", "Qual vara o macro joga e onde ela fica na sua hotbar.")
+    desc := (Vara = "Black Fairy") ? "Skin padrão e a câmera de sempre (o cutelo aparece no meio)"
+        : (Vara = "Normal") ? "Qualquer vara com a barra branca padrão do Fisch" : "Use a skin padrão da vara"
+    UI_Linha(g, 140, 62, "fishing-rod", "Vara", desc)
+    UI_Select(g, 876 - 16 - 250, 153, 250, 36, UI_IconeVara(Vara), UI_NomeVara(Vara), "Vara")
+    ; tecla especial
+    if (Vara = "Normal")
+        UI_Linha(g, 210, 62, "keyboard", "Tecla especial", "A vara normal não usa tecla especial")
+    else
+        UI_Linha(g, 210, 62, "keyboard", "Tecla especial", "A mesma que você usa no Fisch")
+    UI_Tecla(g, 876 - 16, 225)
+    UI_Linha(g, 280, 62, "hash", "Slot da vara", "Número da vara na hotbar")
+    UI_Select(g, 876 - 16 - 96, 293, 96, 36, "", "Slot " CtlSlotVara, "SlotVara")
+    UI_Linha(g, 350, 62, "repeat", "Slot de troca", "Outro item qualquer da hotbar")
+    UI_Select(g, 876 - 16 - 96, 363, 96, 36, "", "Slot " CtlSlotTroca, "SlotTroca")
+    UI_LinhaToggle(g, 420, 62, "scan-eye", "Conferir a vara na mão", "Olha a hotbar antes de cada lançamento", "Conferir")
+}
+
+; A tecla atual + o botao Trocar (encostados na direita em xDir).
+UI_Tecla(g, xDir, y) {
+    global Paleta, UI, CtlTecla
+    rot := NomeCurtoTecla(TeclaDoNome(CtlTecla))
+    kw := Max(46, G_Largura(g, rot, 12.5, "semi") + 26)
+    if (UI.esperando) {
+        bw := 150
+        x := xDir - bw - 10 - kw
+        UI_Teclinha(g, x, y, kw, 30, rot)
+        UI_Area("tecla", x + kw + 10, y, bw, 30)
+        G_RR(g, Paleta.accFraco, x + kw + 10, y, bw, 30, 7)
+        G_Borda(g, Paleta.acc, x + kw + 10, y, bw, 30, 7)
+        G_Texto(g, "Aperta a tecla... (Esc)", x + kw + 10, y, bw, 30, 11.5, UI_CorIconeAcesa(), "semi", 1)
+    } else {
+        x := xDir - 76 - 10 - kw
+        UI_Teclinha(g, x, y, kw, 30, rot)
+        UI_Botao(g, x + kw + 10, y, 76, 30, "Trocar", "", "tecla", "sec", 12)
+    }
+}
+
+UI_AbaMinigame(g) {
+    UI_Titulo(g, "Minigame", "O que o macro faz enquanto o peixe tá no minigame.")
+    UI_LinhaToggle(g, 140, 52, "shield", "Parry (Oppressor)", "Aperta a tecla especial quando a caixa acende", "Parry")
+    UI_LinhaToggle(g, 198, 52, "rotate-ccw", "2º parry (Oppressor)", "Rebate a bola que volta quicando", "Parry2")
+    UI_LinhaToggle(g, 256, 52, "sparkles", "Soul Judgement (Black Fairy)", "Acerta o cutelo quando a faixa chega na estrela", "SJ")
+    UI_LinhaToggle(g, 314, 52, "crosshair", "Marcadores na tela", "Risquinhos coloridos do que o macro tá vendo (F4)", "Marcas")
+    UI_LinhaToggle(g, 372, 52, "file-text", "Gravar log e diário", "FischMacro_log5.csv e FischMacro_diario.txt (pro Claude analisar)", "Log")
+    UI_LinhaToggle(g, 430, 52, "camera", "Fotos do 2º parry / Soul Judgement", "Só liga se o Claude pedir (ocupam espaço)", "Fotos")
+}
+
+UI_AbaExtras(g) {
+    global Paleta, CtlResumo, CtlTimer
+    UI_Titulo(g, "Extras", "Avisos no Discord, timer e o vigia anti-trava.")
+    UI_Linha(g, 140, 100, "message-circle", "Discord", "Link do webhook do canal (fica salvo só no seu PC)")
+    ; o campo do link (a caixa de texto de verdade fica por cima, no UI_AjustarDiscord)
+    G_RR(g, Paleta.segBg, 228, 190, 516, 36, UI_Raio())
+    G_Borda(g, Paleta.chipBd, 228, 190, 516, 36, UI_Raio())
+    UI_Botao(g, 756, 190, 104, 36, "Testar", "", "btn:PainelTestarDiscord", "sec", 12.5)
+    UI_LinhaToggle(g, 248, 54, "bell", "Avisos no Discord", "Quando liga/para, trava ou o Roblox fecha", "Avisos")
+    UI_Linha(g, 308, 54, "clipboard-list", "Resumo no Discord", "Manda as estatísticas da sessão de tempos em tempos")
+    UI_Select(g, 876 - 16 - 140, 317, 140, 36, "", CtlResumo, "Resumo")
+    UI_Linha(g, 368, 54, "timer", "Parar sozinho depois de", "Timer: para o macro (espera o peixe da vez acabar)")
+    UI_Select(g, 876 - 16 - 140, 377, 140, 36, "", CtlTimer, "Timer")
+    UI_LinhaToggle(g, 428, 54, "shield-check", "Vigia anti-trava", "3 sem peixe: puxa a vara  •  6: avisa  •  20: para o macro", "Vigia")
+}
+
+UI_AbaTotens(g) {
+    global Paleta, CtlSlotSundial, CtlSlotAurora, CtlSundial, CtlAurora
+    UI_Titulo(g, "Totens", "Sempre de noite com o Sundial e uma Aurora a cada noite.")
+    xt := 876 - 16 - UI_LarguraToggle()
+    UI_Linha(g, 140, 62, "sun", "Sundial", "Se for dia, usa o Sundial (vira noite)")
+    UI_Select(g, xt - 12 - 96, 153, 96, 36, "", "Slot " CtlSlotSundial, "SlotSundial")
+    UI_Area("tgl:Sundial", xt - 4, 140, UI_LarguraToggle() + 20, 62)
+    UI_Toggle(g, xt, 140 + (62 - UI_AlturaToggle()) / 2, CtlSundial)
+    UI_Linha(g, 210, 62, "rainbow", "Aurora", "De noite, sem aurora no céu, usa uma Aurora")
+    UI_Select(g, xt - 12 - 96, 223, 96, 36, "", "Slot " CtlSlotAurora, "SlotAurora")
+    UI_Area("tgl:Aurora", xt - 4, 210, UI_LarguraToggle() + 20, 62)
+    UI_Toggle(g, xt, 210 + (62 - UI_AlturaToggle()) / 2, CtlAurora)
+    UI_Linha(g, 280, 62, "scan-search", "Testar leitura do canto", "Lê agora o sol/lua e a aurora no canto de baixo à direita")
+    UI_Botao(g, 876 - 16 - 104, 293, 104, 36, "Testar", "", "btn:PainelTestarHUD", "sec", 12.5)
+    UI_Card(g, 212, 350, 664, 72)
+    G_Icone(g, "lightbulb", 230, 366, 16, Paleta.tileIc)
+    G_Texto(g, "Só usa totem se ler 2x a mesma coisa. Slot vazio = acabou (avisa no Discord)."
+        . "`nRainbow, Shiny e Mutation: em breve.", 256, 362, 600, 44, 11.5, Paleta.mut, "normal", 0, false, true)
+}
+
+UI_AbaAparencia(g) {
+    global Paleta, Paletas, Tema
+    UI_Titulo(g, "Aparência", "Escolhe o visual do macro (muda na hora).")
+    cw := (664 - 2 * 12) / 3
+    temas := [["fluent", "Fluent", "Estilo Windows 11"], ["oceano", "Oceano", "Vidro fosco e ondas"], ["neon", "Neon", "Escuro com brilho"]]
+    for i, tt in temas {
+        x := 212 + (i - 1) * (cw + 12), y := 140, k := tt[1], th := Paletas[k], sel := (k = Tema), id := "tema:" k
+        UI_Area(id, x, y, cw, 196)
+        UI_Card(g, x, y, cw, 196)
+        ; miniatura do tema
+        mx := x + 12, my := y + 12, mw := cw - 24
+        G_RRDegrade(g, th.bg1, th.bg2, mx, my, mw, 120, 8, true)
+        G_RR(g, (0xE6 << 24) | (th.txt & 0xFFFFFF), mx + 10, my + 12, 38, 8, 4)
+        Loop, 3
+        {
+            j := A_Index - 1
+            if (j = 0)
+                G_RRDegrade(g, th.acc, th.acc2, mx + 10, my + 32, 34, 9, 4)
+            else
+                G_RR(g, (0x80 << 24) | (th.navMut & 0xFFFFFF), mx + 10, my + 32 + j * 14, 34, 9, 4)
+            G_RR(g, (th.card >> 24 = 0xFF) ? th.card : th.card | 0x0E000000, mx + 56, my + 32 + j * 28, mw - 66, 22, 5)
+            G_RRDegrade(g, th.acc, th.acc2, mx + mw - 34, my + 39 + j * 28, 20, 9, 4.5)
+        }
+        G_Texto(g, tt[2], x + 14, y + 140, cw - 60, 22, 14, Paleta.txt, "semi")
+        G_Texto(g, tt[3], x + 14, y + 162, cw - 60, 18, 11, Paleta.mut)
+        if (sel) {
+            G_Borda(g, Paleta.acc, x, y, cw, 196, Paleta.raio, 2)
+            G_Bola(g, Paleta.acc, x + cw - 22, y + 154, 9)
+            G_Icone(g, "check", x + cw - 29, y + 147, 14, Paleta.onAcc)
+        } else {
+            if (UI_Em(id))
+                G_Borda(g, Paleta.accMeio, x, y, cw, 196, Paleta.raio, 1.5)
+            G_Circulo(g, Paleta.chipBd, x + cw - 22, y + 154, 9, 1.5)
+        }
+    }
+    UI_LinhaToggle(g, 348, 62, "sparkles", "Destaque ao passar o mouse", "Os botões acendem quando o mouse passa em cima", "Hover")
+}
+
+UI_AbaAjuda(g) {
+    global Paleta, VersaoMacro, TeclaLigar, TeclaRecarregar, TeclaFechar, TeclaMarcas, TeclaPainel
+    UI_Titulo(g, "Ajuda", "Teclas e dicas.")
+    UI_Card(g, 212, 140, 664, 160)
+    G_Texto(g, "TECLAS  (funcionam com o jogo na frente)", 230, 150, 500, 18, 10.5, Paleta.mut, "semi")
+    teclas := [[TeclaLigar, "começa / para  (o painelzinho do canto continua)"], [TeclaRecarregar, "recarrega o macro  (zera as estatísticas)"]
+        , [TeclaFechar, "fecha o macro"], [TeclaMarcas, "mostra / esconde os marcadores"], [TeclaPainel, "para e volta pra este painel"]]
+    for i, t in teclas {
+        y := 174 + (i - 1) * 24
+        UI_Teclinha(g, 230, y, 44, 20, NomeDaTecla(t[1]), 11)
+        G_Texto(g, t[2], 288, y - 1, 560, 22, 12, Paleta.txt)
+    }
+    UI_LinhaToggle(g, 308, 52, "refresh-cw", "Procurar versão nova ao abrir", "Confere no GitHub do Alex se saiu atualização", "ProcurarUpdate")
+    UI_Linha(g, 366, 52, "download", "Versão instalada: v" VersaoMacro, "Se tiver uma nova, aparece o botão verde lá em cima")
+    UI_Botao(g, 876 - 16 - 140, 374, 140, 36, "Procurar agora", "", "btn:PainelProcurarAgora", "sec", 12.5)
+    UI_Card(g, 212, 424, 664, 64)
+    G_Texto(g, "•  Suas escolhas ficam no FischMacro.ini (não compartilhe: tem o link do Discord)."
+        . "`n•  Roblox em tela cheia (F11). Se nem um autoclicker clicar no jogo, reinicia o PC."
+        . "`n•  Fechar esta janela fecha o macro.", 230, 432, 630, 50, 11, Paleta.mut, "normal", 0, false, true)
+}
+
+UI_NomeVara(v) {
+    return (v = "Normal") ? "Vara normal" : v
+}
+
+UI_IconeVara(v) {
+    return (v = "Oppressor") ? "swords" : (v = "Black Fairy") ? "sparkles" : "fishing-rod"
+}
+
+; ---------------- listas que abrem ----------------
+; O que tem em cada lista: [valor, rotulo, icone, explicacao, desativado]
+UI_ItensDaLista(nome) {
+    if (nome = "Vara")
+        return [["Oppressor", "Oppressor", "swords", "Parry da caixa e 2º parry", 0]
+            , ["Black Fairy", "Black Fairy", "sparkles", "Barra da guitarra e Soul Judgement", 0]
+            , ["Normal", "Vara normal", "fishing-rod", "Qualquer vara com a barra branca", 0]
+            , ["", "Verdant Oath", "sprout", "Em breve", 1]]
+    if (nome = "Resumo")
+        return [["Nunca", "Nunca"], ["10 min", "10 min"], ["30 min", "30 min"], ["1 hora", "1 hora"]]
+    if (nome = "Timer")
+        return [["Nunca", "Nunca"], ["30 min", "30 min"], ["1 hora", "1 hora"], ["2 horas", "2 horas"]
+            , ["3 horas", "3 horas"], ["5 horas", "5 horas"], ["8 horas", "8 horas"]]
+    lista := []                                     ; slots: 1 a 9
+    Loop, 9
+        lista.Push([A_Index "", A_Index ""])
+    return lista
+}
+
+UI_Lista(g) {
+    global UI, Paleta
+    nome := UI.menu, anc := UI.ancora[nome]
+    if (!IsObject(anc)) {
+        UI.menu := ""
+        return
+    }
+    itens := UI_ItensDaLista(nome), atual := UI_LerCtl(nome)
+    if (nome = "Vara") {                            ; lista grande com icone e explicacao
+        w := 300, ih := 54, h := 16 + ih * itens.Length()
+        x := anc[1] + anc[3] - w, y := anc[2] + anc[4] + 6
+    } else if (InStr(nome, "Slot") = 1) {           ; grade 3x3 de numeros
+        w := 3 * 40 + 2 * 6 + 16, h := 3 * 36 + 2 * 6 + 16
+        x := anc[1] + anc[3] - w, y := anc[2] + anc[4] + 6
+    } else {                                        ; lista simples
+        w := Max(anc[3], 150), ih := 34, h := 12 + ih * itens.Length()
+        x := anc[1] + anc[3] - w, y := anc[2] + anc[4] + 6
+    }
+    if (y + h > UI.h - 8)                           ; nao cabe embaixo: abre pra cima
+        y := anc[2] - 6 - h
+    UI_Area("lista", x, y, w, h)
+    G_Aura(g, 0x70000000, x, y, w, h, 12, 8, 6)
+    G_RR(g, Paleta.menuBg, x, y, w, h, 12)
+    G_Borda(g, Paleta.menuBd, x, y, w, h, 12)
+    if (nome = "Vara") {
+        yy := y + 8
+        for i, it in itens {
+            id := it[5] ? "lista" : "opt:" nome ":" it[1]
+            sel := (it[1] = atual && !it[5])
+            UI_Area(id, x + 6, yy, w - 12, ih)
+            if (sel)
+                G_RR(g, Paleta.accFraco, x + 6, yy, w - 12, ih, 8)
+            else if (UI_Em(id) && !it[5])
+                G_RR(g, Paleta.hover, x + 6, yy, w - 12, ih, 8)
+            G_RR(g, it[5] ? 0x0AFFFFFF : Paleta.tile, x + 14, yy + 9, 36, 36, 8)
+            G_Icone(g, it[3], x + 23, yy + 18, 18, it[5] ? Paleta.dim : Paleta.tileIc)
+            G_Texto(g, it[2], x + 62, yy + 8, w - 120, 20, 13, it[5] ? Paleta.dim : Paleta.txt, "semi")
+            G_Texto(g, it[4], x + 62, yy + 28, w - 120, 17, 11, it[5] ? Paleta.dim : Paleta.mut)
+            if (sel)
+                G_Icone(g, "check", x + w - 34, yy + 18, 18, UI_CorIconeAcesa())
+            if (it[5]) {
+                G_RR(g, 0x12FFFFFF, x + w - 84, yy + 17, 64, 20, 10)
+                G_Texto(g, "em breve", x + w - 84, yy + 17, 64, 20, 10, Paleta.dim, "semi", 1)
+            }
+            yy += ih
+        }
+    } else if (InStr(nome, "Slot") = 1) {
+        for i, it in itens {
+            cx := x + 8 + Mod(i - 1, 3) * 46, cy := y + 8 + ((i - 1) // 3) * 42
+            id := "opt:" nome ":" it[1], sel := (it[1] = atual)
+            UI_Area(id, cx, cy, 40, 36)
+            if (sel)
+                UI_Destaque(g, cx, cy, 40, 36, 8)
+            else {
+                G_RR(g, UI_Em(id) ? Paleta.accFraco : Paleta.chip, cx, cy, 40, 36, 8)
+                G_Borda(g, Paleta.chipBd, cx, cy, 40, 36, 8)
+            }
+            G_Texto(g, it[2], cx, cy, 40, 36, 13, sel ? Paleta.onAcc : Paleta.chipTxt, "semi", 1)
+        }
+    } else {
+        yy := y + 6
+        for i, it in itens {
+            id := "opt:" nome ":" it[1], sel := (it[1] = atual)
+            UI_Area(id, x + 6, yy, w - 12, ih)
+            if (sel)
+                G_RR(g, Paleta.accFraco, x + 6, yy, w - 12, ih, 7)
+            else if (UI_Em(id))
+                G_RR(g, Paleta.hover, x + 6, yy, w - 12, ih, 7)
+            G_Texto(g, it[2], x + 18, yy, w - 60, ih, 12.5, sel ? Paleta.txt : Paleta.chipTxt, sel ? "semi" : "normal")
+            if (sel)
+                G_Icone(g, "check", x + w - 34, yy + (ih - 16) / 2, 16, UI_CorIconeAcesa())
+            yy += ih
+        }
+    }
+}
+
+; ---------------- caixa do Discord ----------------
+; So aparece na aba Extras. A cor de fundo dela e copiada do desenho (assim combina com o tema).
+UI_AjustarDiscord() {
+    global UI, AbaAtual
+    static ultCor := ""
+    if (AbaAtual != "Extras") {
+        GuiControl, Painel:Hide, CtlDiscordURL
+        return
+    }
+    cor := 0
+    DllCall("gdiplus\GdipBitmapGetPixel", "UPtr", UI.bmp, "Int", 236, "Int", 196, "UInt*", cor)
+    hex := UI_Hex(cor)
+    if (hex != ultCor) {
+        ultCor := hex
+        Gui, Painel:Color, , %hex%
+        GuiControl, Painel:MoveDraw, CtlDiscordURL
+    }
+    GuiControl, Painel:Show, CtlDiscordURL
+    DllCall("SetWindowPos", "Ptr", UI.edit, "Ptr", 0, "Int", 0, "Int", 0, "Int", 0, "Int", 0, "UInt", 0x13)
+    DllCall("InvalidateRect", "Ptr", UI.edit, "Ptr", 0, "Int", 1)
+}
+
+; ---------------- mouse ----------------
+UI_DaJanela(hwnd) {
+    global PainelHwnd, UI
+    return (hwnd = PainelHwnd || hwnd = UI.pic)
+}
+
+UI_WM_LBUTTONDOWN(wParam, lParam, msg, hwnd) {
+    global PainelHwnd
+    if (!UI_DaJanela(hwnd))
+        return
+    x := lParam & 0xFFFF, y := (lParam >> 16) & 0xFFFF
+    id := UI_AcharArea(x, y)
+    if (id = "arrastar") {                          ; segura no cabecalho: arrasta a janela
+        PostMessage, 0xA1, 2, , , ahk_id %PainelHwnd%
+        return
+    }
+    UI_Clique(id)
+}
+
+UI_WM_MOUSEMOVE(wParam, lParam, msg, hwnd) {
+    global UI, PainelHwnd, UsarHover
+    static rastreando := false
+    if (!UI_DaJanela(hwnd) || !UsarHover)
+        return
+    x := lParam & 0xFFFF, y := (lParam >> 16) & 0xFFFF
+    id := UI_AcharArea(x, y)
+    if (id = "arrastar" || id = "lista")
+        id := ""
+    if (id != UI.hover) {
+        UI.hover := id
+        UI_PedirDesenho()
+    }
+    ; pede pro Windows avisar quando o mouse sair da janela (pra apagar o destaque)
+    VarSetCapacity(tme, 8 + 2 * A_PtrSize, 0)
+    NumPut(8 + 2 * A_PtrSize, tme, 0, "UInt"), NumPut(2, tme, 4, "UInt"), NumPut(PainelHwnd, tme, 8, "Ptr")
+    DllCall("TrackMouseEvent", "Ptr", &tme)
+}
+
+UI_WM_MOUSELEAVE(wParam, lParam, msg, hwnd) {
+    global UI
+    if (!UI_DaJanela(hwnd))
+        return
+    if (UI.hover != "") {
+        UI.hover := ""
+        UI_PedirDesenho()
+    }
+}
+
+; Maozinha em cima do que da pra clicar.
+UI_WM_SETCURSOR(wParam, lParam, msg, hwnd) {
+    global UI
+    if (!UI_DaJanela(wParam) || UI.hover = "")
+        return
+    DllCall("SetCursor", "Ptr", DllCall("LoadCursor", "Ptr", 0, "Ptr", 32649, "Ptr"))
+    return true
+}
+
+; Decide o que fazer com o clique.
+UI_Clique(id) {
+    global
+    local tipo, resto, p, nome, valor, abriuEsta
+    if (UI.esperando && id != "tecla") {            ; tava esperando uma tecla: clicou fora, cancela
+        UI_PararTecla()
+    }
+    if (UI.menu != "") {                            ; tem lista aberta
+        if (SubStr(id, 1, 4) = "opt:") {
+            resto := SubStr(id, 5), p := InStr(resto, ":")
+            nome := SubStr(resto, 1, p - 1), valor := SubStr(resto, p + 1)
+            UI.menu := ""
+            UI_Escolher(nome, valor)
+            return
+        }
+        if (id = "lista")
+            return                                  ; clicou no fundo da lista: nada
+        abriuEsta := (id = "sel:" UI.menu)
+        UI.menu := ""
+        UI_Desenhar()
+        if (abriuEsta || SubStr(id, 1, 4) = "sel:" || id = "")
+            return                                  ; clicar fora so fecha a lista
+    }
+    if (id = "")
+        return
+    p := InStr(id, ":")
+    tipo := p ? SubStr(id, 1, p - 1) : id, resto := p ? SubStr(id, p + 1) : ""
+    if (tipo = "nav") {
+        AbaAtual := resto
+        UI_Desenhar()
+    } else if (tipo = "tgl") {
+        UI_SetarCtl(resto, !UI_LerCtl(resto))
+        Gosub, PainelOpcao
+        UI_Desenhar()
+    } else if (tipo = "sel") {
+        UI.menu := resto
+        UI_Desenhar()
+    } else if (tipo = "tema") {
+        UI_TrocarTema(resto)
+    } else if (tipo = "tecla") {
+        if (UI.esperando)
+            UI_PararTecla()
+        else
+            UI_ComecarTecla()
+    } else if (tipo = "btn") {
+        UI_AcaoLabel := resto                       ; roda "por fora" (pode demorar ou abrir pergunta)
+        SetTimer, UI_RodarAcao, -1
+    } else if (tipo = "min") {
+        WinMinimize, ahk_id %PainelHwnd%
+    } else if (tipo = "fechar") {
+        ExitApp
+    }
+}
+
+UI_RodarAcao:
+    if (IsLabel(UI_AcaoLabel))
+        Gosub, %UI_AcaoLabel%
 return
 
-; Clicou numa chave (ou no texto dela): liga/desliga e ja vale.
-PainelToggle:
-    nomeTgl := SubStr(A_GuiControl, 6)                 ; "TglL_Parry" -> "Parry"
-    Ctl%nomeTgl% := !Ctl%nomeTgl%
-    PintarToggle(nomeTgl)
-    Gosub, PainelOpcao
-return
-
-; Clicou num botaozinho de escolha (vara, tecla, slot, resumo, timer).
-PainelChip:
-    partesChip := StrSplit(A_GuiControl, "_")          ; "ChipT_SlotVara_3" -> SlotVara, 3
-    grupoChip := partesChip[2]
-    Ctl%grupoChip% := Grupos[grupoChip][partesChip[3] + 0]
-    PintarChips(grupoChip)
-    if (grupoChip = "Vara")
+; Escolheu um item de uma lista.
+UI_Escolher(nome, valor) {
+    UI_SetarCtl(nome, valor)
+    if (nome = "Vara")
         Gosub, PainelVara
-    else if (grupoChip = "Tecla")
-        Gosub, PainelTecla
     else
         Gosub, PainelOpcao
+    UI_Desenhar()
+}
+
+; Le/escreve as variaveis CtlXxx (o que o painel mostra) pelo nome.
+UI_LerCtl(nome) {
+    global
+    return Ctl%nome%
+}
+
+UI_SetarCtl(nome, valor) {
+    global
+    Ctl%nome% := valor
+}
+
+; ---------------- trocar a tecla especial (clica e aperta) ----------------
+; Teclado: um "InputHook" espera a proxima tecla (pega ate aperto bem rapidinho).
+; Mouse (clique direito, do meio, laterais): o macro olha os botoes de 30 em 30ms.
+UI_ComecarTecla() {
+    global UI, UI_Hook
+    UI.esperando := true, UI.espT := A_TickCount
+    UI_Hook := InputHook("T10")                     ; desiste sozinho em 10s
+    UI_Hook.KeyOpt("{All}", "E")                    ; qualquer tecla termina a espera...
+    UI_Hook.KeyOpt("{F1}{F2}{F3}{F4}{F5}{LWin}{RWin}", "-E")   ; ...menos as do macro
+    UI_Hook.Start()
+    UI_Desenhar()
+    SetTimer, UI_OlharTecla, 30
+}
+
+UI_PararTecla() {
+    global UI, UI_Hook
+    SetTimer, UI_OlharTecla, Off
+    if (IsObject(UI_Hook) && UI_Hook.InProgress)
+        UI_Hook.Stop()
+    UI.esperando := false
+    UI_Desenhar()
+}
+
+UI_OlharTecla:
+    teclaNova := ""
+    for iTec, kTec in ["RButton", "MButton", "XButton1", "XButton2"] {   ; botoes do mouse
+        if (GetKeyState(kTec, "P")) {
+            teclaNova := kTec
+            break
+        }
+    }
+    if (teclaNova = "" && UI_Hook.InProgress)
+        return                                      ; ainda esperando
+    if (teclaNova = "" && UI_Hook.EndReason = "EndKey" && UI_Hook.EndKey != "Escape")
+        teclaNova := UI_TeclaNormal(UI_Hook.EndKey)
+    UI_PararTecla()                                 ; Esc, tempo esgotado ou pegou a tecla
+    if (teclaNova != "") {
+        CtlTecla := NomeDaTecla(teclaNova)
+        Gosub, PainelTecla
+        UI_Desenhar()
+    }
 return
 
+; "LShift" -> "Shift", "LControl" -> "Ctrl", "A" -> "a"...
+UI_TeclaNormal(k) {
+    if k in LShift,RShift
+        return "Shift"
+    if k in LControl,RControl,Control
+        return "Ctrl"
+    if k in LAlt,RAlt
+        return "Alt"
+    if (StrLen(k) = 1)
+        StringLower, k, k
+    return k
+}
+
 ; ============================================================
-;  PAINELZINHO DO CANTO (PASSO 13)
+;  PAINELZINHO DO CANTO (PASSO 13, desenhado no 16)
 ; ============================================================
-; Uma caixinha escura de cantos redondos no canto da tela (bem acima da faixa que o macro
-; fotografa). Nao pega clique (o clique passa pro jogo) e nao rouba o foco do Roblox.
+; Uma caixinha de cantos redondos no canto da tela (bem acima da faixa que o macro fotografa),
+; nas cores do tema. Nao pega clique (o clique passa pro jogo) e nao rouba o foco do Roblox.
 MiniCriar() {
     global
-    Gui, Mini:New, +AlwaysOnTop -Caption +ToolWindow +E0x20 -DPIScale +HwndMiniHwnd
-    Gui, Mini:Color, 111318
-    Gui, Mini:Margin, 0, 0
-    Gui, Mini:Add, Progress, x0 y0 w5 h172 Background6B7385 -E0x20000 Disabled vMiniFaixa
-    Gui, Mini:Font, s10 bold c6B7385, Segoe UI
-    Gui, Mini:Add, Text, x18 y9 w150 h20 vMiniEstado, PARADO
-    Gui, Mini:Font, s9 norm c8B93A3, Segoe UI
-    Gui, Mini:Add, Text, x170 y10 w254 h20 Right vMiniVara
-    Gui, Mini:Font, s10 norm cF2F4F8, Segoe UI
-    Gui, Mini:Add, Text, x18 y33 w406 h22 vMiniSessao
-    Gui, Mini:Add, Progress, x18 y60 w406 h1 Background2A2E3A -E0x20000 Disabled
-    Gui, Mini:Font, s9 norm cD7DCE5, Segoe UI
-    Gui, Mini:Add, Text, x18 y67 w406 h34 vMiniEtapa
-    Gui, Mini:Font, s8 norm c8B93A3, Consolas
-    Gui, Mini:Add, Text, x18 y102 w406 h44 vMiniDetalhe
-    Gui, Mini:Font, s8 norm c5C6474, Segoe UI
-    Gui, Mini:Add, Text, x18 y150 w406 h16 vMiniTeclas
-    MiniVisivel := false
+    local bi, bits
+    G_Iniciar()
+    Gui, Mini:New, +AlwaysOnTop -Caption +ToolWindow +E0x80020 -DPIScale +HwndMiniHwnd
+    MiniW := 440, MiniH := 172, MiniVisivel := false, MiniChave := ""
+    VarSetCapacity(bi, 40, 0)                       ; imagem 32 bits (com transparencia) pra desenhar
+    NumPut(40, bi, 0, "UInt"), NumPut(MiniW, bi, 4, "Int"), NumPut(-MiniH, bi, 8, "Int")
+    NumPut(1, bi, 12, "UShort"), NumPut(32, bi, 14, "UShort")
+    bits := 0
+    MiniHbm := DllCall("CreateDIBSection", "Ptr", 0, "Ptr", &bi, "UInt", 0, "Ptr*", bits, "Ptr", 0, "UInt", 0, "Ptr")
+    MiniDC := DllCall("CreateCompatibleDC", "Ptr", 0, "Ptr")
+    DllCall("SelectObject", "Ptr", MiniDC, "Ptr", MiniHbm, "Ptr")
+    MiniG := 0
+    DllCall("gdiplus\GdipCreateFromHDC", "Ptr", MiniDC, "UPtr*", MiniG)
+    G_Qualidade(MiniG)
 }
 
-; Atualiza o painelzinho (so mexe no que mudou, pra nao piscar) e mostra ele se tiver escondido.
+; Atualiza o painelzinho (so redesenha se mudou) e mostra ele se tiver escondido.
 MiniAtualizar(texto) {
     global Rodando, Pausado, Vara, TeclaLigar, TeclaRecarregar, TeclaFechar, TeclaMarcas, TeclaPainel
-    global MiniHwnd, MiniVisivel, TelaAviso
-    static ultEstado := "", ultCorFim := ""
+    global MiniHwnd, MiniVisivel, MiniChave, MiniG, MiniW, MiniH, TelaAviso, Paleta, Tema
     estado := !Rodando ? "PARADO" : (Pausado ? "PAUSADO" : "RODANDO")
-    if (estado != ultEstado) {
-        ultEstado := estado
-        cor := (estado = "RODANDO") ? "3DDC84" : ((estado = "PAUSADO") ? "F5C451" : "6B7385")
-        GuiControl, Mini:, MiniEstado, %estado%
-        GuiControl, Mini:+c%cor%, MiniEstado
-        GuiControl, Mini:+Background%cor%, MiniFaixa
-        GuiControl, Mini:MoveDraw, MiniEstado
-        GuiControl, Mini:MoveDraw, MiniFaixa
-    }
     p := InStr(texto, "`n")
-    MiniTexto("MiniVara", Vara "  " Chr(0x2022) "  FischMacro")
-    MiniTexto("MiniSessao", TextoSessaoCurta())
-    MiniTexto("MiniEtapa", p ? SubStr(texto, 1, p - 1) : texto)
-    MiniTexto("MiniDetalhe", p ? SubStr(texto, p + 1) : "")
+    etapa := p ? SubStr(texto, 1, p - 1) : texto
+    detalhe := p ? SubStr(texto, p + 1) : ""
     b := "  " Chr(0x2022) "  "
-    ; ultima linha: as teclas, ou (em amarelo) o aviso de que o Roblox nao ta em tela cheia
     if (Rodando && TelaAviso != "")
-        linhaFim := TelaAviso, corFim := "F5C451"
+        fim := TelaAviso, corFim := Paleta.aviso
     else
-        linhaFim := TeclaLigar (Rodando ? " para" : " come" Chr(0xE7) "a") b TeclaRecarregar " recarrega" b TeclaFechar " fecha" b TeclaMarcas " marcadores" b TeclaPainel " painel", corFim := "5C6474"
-    if (corFim != ultCorFim) {
-        ultCorFim := corFim
-        GuiControl, Mini:+c%corFim%, MiniTeclas
-        GuiControl, Mini:MoveDraw, MiniTeclas
-    }
-    MiniTexto("MiniTeclas", linhaFim)
+        fim := TeclaLigar (Rodando ? " para" : " começa") b TeclaRecarregar " recarrega" b TeclaFechar " fecha" b TeclaMarcas " marcadores" b TeclaPainel " painel", corFim := Paleta.dim
+    sessao := TextoSessaoCurta()
+    chave := estado "|" Vara "|" sessao "|" etapa "|" detalhe "|" fim "|" Tema
+    if (chave == MiniChave && MiniVisivel)
+        return
+    MiniChave := chave
+    g := MiniG
+    cor := (estado = "RODANDO") ? Paleta.ok : (estado = "PAUSADO") ? Paleta.aviso : Paleta.parado
+    DllCall("gdiplus\GdipGraphicsClear", "UPtr", g, "UInt", 0)
+    G_RR(g, Paleta.miniBg, 0, 0, MiniW, MiniH, 16)
+    if (Paleta.deco = "oceano")
+        G_RRDegrade(g, 0x1A2FD3E0, 0x002FD3E0, 0, 0, MiniW, MiniH, 16, true)
+    else if (Paleta.deco = "neon")
+        G_RRDegrade(g, 0x22A855F7, 0x00EC4899, 0, 0, MiniW, MiniH, 16)
+    G_Borda(g, (Paleta.deco = "fluent") ? 0xFF363636 : Paleta.menuBd, 0, 0, MiniW, MiniH, 16)
+    G_RR(g, cor, 0, 14, 5, MiniH - 28, 2.5)                ; faixa colorida do estado
+    G_Bola(g, cor, 22, 21, 4.5)
+    G_Texto(g, estado, 32, 9, 150, 24, 13, cor, "semi")
+    G_Texto(g, UI_NomeVara(Vara) b "FischMacro", 170, 10, 254, 22, 11.5, Paleta.mut, "normal", 2)
+    G_Texto(g, sessao, 18, 33, 406, 24, 13, Paleta.txt, "semi", 0, true, false, true)
+    G_Linha(g, (Paleta.deco = "fluent") ? 0xFF363636 : Paleta.menuBd, 18, 61.5, 424, 61.5)
+    G_Texto(g, etapa, 18, 67, 406, 34, 12, Paleta.txt, "normal", 0, false, true, true)
+    G_Texto(g, detalhe, 18, 102, 406, 44, 10, Paleta.mut, "mono", 0, false, true, true)
+    G_Texto(g, fim, 18, 148, 406, 18, 10.5, corFim, "normal", 0, true, false, true)
     if (!MiniVisivel) {
         MiniVisivel := true
-        y := A_ScreenHeight - 400                     ; bem acima da faixa que o macro fotografa
-        Gui, Mini:Show, NoActivate x10 y%y% w440 h172
-        WinSet, Region, 0-0 w440 h172 r16-16, ahk_id %MiniHwnd%   ; cantos redondos
-        WinSet, Transparent, 235, ahk_id %MiniHwnd%
+        Gui, Mini:Show, % "NoActivate x10 y" (A_ScreenHeight - 400) " w" MiniW " h" MiniH
     }
+    MiniJogarNaTela()
 }
 
-; Troca o texto de um controle do painelzinho so se mudou.
-MiniTexto(ctl, txt) {
-    static cache := {}
-    if (cache.HasKey(ctl) && cache[ctl] == txt)
-        return
-    cache[ctl] := txt
-    GuiControl, Mini:, %ctl%, %txt%
+MiniJogarNaTela() {
+    global MiniHwnd, MiniDC, MiniW, MiniH
+    VarSetCapacity(pt, 8, 0), NumPut(10, pt, 0, "Int"), NumPut(A_ScreenHeight - 400, pt, 4, "Int")
+    VarSetCapacity(sz, 8, 0), NumPut(MiniW, sz, 0, "Int"), NumPut(MiniH, sz, 4, "Int")
+    VarSetCapacity(org, 8, 0)
+    blend := (1 << 24) | (235 << 16)                 ; usa a transparencia do desenho, com 92% de opacidade
+    DllCall("UpdateLayeredWindow", "Ptr", MiniHwnd, "Ptr", 0, "Ptr", &pt, "Ptr", &sz, "Ptr", MiniDC, "Ptr", &org
+        , "UInt", 0, "UInt*", blend, "UInt", 2)
+}
+
+; Redesenha da proxima vez mesmo sem mudar nada (trocou o tema).
+MiniForcar() {
+    global MiniChave
+    MiniChave := ""
 }
 
 MiniEsconder() {
@@ -3505,6 +4387,110 @@ MiniEsconder() {
     }
 }
 
+; ---- gerado por tools/ui2/gen_ui16.py (cores dos temas e icones) - nao editar na mao ----
+UI_Paletas() {
+    p := {}
+    p["fluent"] := {bg1: 0xFF1F1F1F, bg2: 0xFF1A1A1A, deco: "fluent", navSel: 0xFF2D2D2D, navTxt: 0xFFFFFFFF
+        , navMut: 0xFFA8A8A8, card: 0xFF2A2A2A, cardBd: 0xFF363636, cardHi: 0x00FFFFFF, vidro: 0
+        , tile: 0xFF333333, tileIc: 0xFF4CC2FF, txt: 0xFFFFFFFF, mut: 0xFFA8A8A8, dim: 0xFF7A7A7A
+        , acc: 0xFF4CC2FF, acc2: 0xFF4CC2FF, onAcc: 0xFF002A40, accFraco: 0x244CC2FF, accMeio: 0x8C4CC2FF
+        , chip: 0xFF333333, chipBd: 0xFF3D3D3D, chipTxt: 0xFFE8E8E8, segBg: 0xFF202020, brilho: 0, raio: 8
+        , toggleWin: 1, btnTxt: 0xFF002A40, logo1: 0xFF4CC2FF, logo2: 0xFF4CC2FF, logoIc: 0xFF002A40
+        , statusBg: 0xFF232323, mono: 0xFFD6D6D6, menuBg: 0xFF2B2B2B, menuBd: 0xFF3A3A3A, miniBg: 0xFF202020
+        , hover: 0x0DFFFFFF, tint: 0x0F4CC2FF, ok: 0xFF3DDC84, aviso: 0xFFF5C451, parado: 0xFF6B7385
+        , perigo: 0xFFE81123}
+    p["oceano"] := {bg1: 0xFF041321, bg2: 0xFF073247, deco: "oceano", navSel: 0x17FFFFFF, navTxt: 0xFFFFFFFF
+        , navMut: 0xFF8FB3C4, card: 0x0EFFFFFF, cardBd: 0x21FFFFFF, cardHi: 0x1AFFFFFF, vidro: 1
+        , tile: 0x243EE6D0, tileIc: 0xFF5EF2DF, txt: 0xFFF2FBFF, mut: 0xFF8FB3C4, dim: 0xFF5F8496
+        , acc: 0xFF2FD3E0, acc2: 0xFF2F8CFF, onAcc: 0xFF03202B, accFraco: 0x242FD3E0, accMeio: 0x8C2FD3E0
+        , chip: 0x12FFFFFF, chipBd: 0x1AFFFFFF, chipTxt: 0xFFD7EEF7, segBg: 0x38000000, brilho: 0, raio: 12
+        , toggleWin: 0, btnTxt: 0xFF03202B, logo1: 0xFF2FD3E0, logo2: 0xFF2F8CFF, logoIc: 0xFF03202B
+        , statusBg: 0x40000000, mono: 0xFFBFE6F2, menuBg: 0xFF0B2A3C, menuBd: 0x29FFFFFF, miniBg: 0xFF062235
+        , hover: 0x0FFFFFFF, tint: 0, ok: 0xFF3DDC84, aviso: 0xFFF5C451, parado: 0xFF6B7385
+        , perigo: 0xFFE81123}
+    p["neon"] := {bg1: 0xFF0D0B13, bg2: 0xFF0A090F, deco: "neon", navSel: 0x24A855F7, navTxt: 0xFFFFFFFF
+        , navMut: 0xFF8E86A3, card: 0xFF15121D, cardBd: 0xFF2A2338, cardHi: 0x00FFFFFF, vidro: 0
+        , tile: 0x29A855F7, tileIc: 0xFFC084FC, txt: 0xFFF5F3FF, mut: 0xFF8E86A3, dim: 0xFF625B75
+        , acc: 0xFFA855F7, acc2: 0xFFEC4899, onAcc: 0xFFFFFFFF, accFraco: 0x24A855F7, accMeio: 0x8CA855F7
+        , chip: 0xFF1E1A29, chipBd: 0xFF2C2540, chipTxt: 0xFFD9D4E8, segBg: 0xFF0F0D16, brilho: 1, raio: 10
+        , toggleWin: 0, btnTxt: 0xFFFFFFFF, logo1: 0xFFA855F7, logo2: 0xFFEC4899, logoIc: 0xFFFFFFFF
+        , statusBg: 0xFF100E17, mono: 0xFFD9D4E8, menuBg: 0xFF17131F, menuBd: 0xFF2E2640, miniBg: 0xFF100E17
+        , hover: 0x12C084FC, tint: 0, ok: 0xFF3DDC84, aviso: 0xFFF5C451, parado: 0xFF6B7385
+        , perigo: 0xFFE81123}
+    return p
+}
+
+UI_IconeIndice() {
+    static m := ""
+    if (!IsObject(m)) {
+        m := {}
+        m["fishing-rod"] := 0
+        m["swords"] := 1
+        m["zap"] := 2
+        m["moon-star"] := 3
+        m["palette"] := 4
+        m["info"] := 5
+        m["play"] := 6
+        m["square"] := 7
+        m["minus"] := 8
+        m["x"] := 9
+        m["download"] := 10
+        m["keyboard"] := 11
+        m["hash"] := 12
+        m["repeat"] := 13
+        m["scan-eye"] := 14
+        m["shield"] := 15
+        m["rotate-ccw"] := 16
+        m["sparkles"] := 17
+        m["crosshair"] := 18
+        m["file-text"] := 19
+        m["camera"] := 20
+        m["message-circle"] := 21
+        m["bell"] := 22
+        m["clipboard-list"] := 23
+        m["timer"] := 24
+        m["shield-check"] := 25
+        m["sun"] := 26
+        m["rainbow"] := 27
+        m["scan-search"] := 28
+        m["refresh-cw"] := 29
+        m["lightbulb"] := 30
+        m["clock"] := 31
+        m["fish"] := 32
+        m["gauge"] := 33
+        m["mouse-pointer-click"] := 34
+        m["chevron-down"] := 35
+        m["chevron-up"] := 36
+        m["check"] := 37
+        m["sprout"] := 38
+    }
+    return m
+}
+
+; folha de icones (PNG branco com transparencia) de cada tamanho, em base64
+UI_FolhaB64(tam) {
+    s := ""
+    if (tam = 14) {
+        s .= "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"
+        s .= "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"
+        s .= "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"
+        s .= "uGuy6G48elLH3kVErnujQQKgyjwA8jEkk8i1OYCqVHuFwJ4QYxzrLp1pJniHlOZV2MXhkjQdLq8gI4R+OWorcrEOORICQDwixti9uc5bBWorBtnXAzaR01SPd8wUOTX4pqO6BFoxYOi2L60z9hpZb5Fp+Kp3P0DPJD3G59NCCMfGGNmRZxJZl5Hi5T6HT9Fhm54fZxcAwCm6e/JW5WST/JwasbcauNmeyW9CTevFzgjFuvASzfZ0pplmmmmmmWaaaaaZZppppplmmmmmmWaaaaaZLk30fzYuazLSN3Q+AAAAAElFTkSuQmCC"
+    }
+    if (tam = 16) {
+        s .= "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"
+        s .= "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"
+        s .= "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"
+        s .= "eAc8BKecS997wa75S8bjz24FHxCNUMoHvH+XfLBr7Fo+KOaQfFCMHYTLst+RC8IZIF2nPLtvcyppsp5nr2Hz1RT6WD249lDHRBXK99sAkctxW1WhnISTWqigUUXvkdX2RlTPMCiImUWchC204q0IrWjz/CQtWdBA2OB704ozsgmh+bPB4mnIsZV13W59DjYhrrME8Z4I7lXPQvGelK3k/dgsZ7n/inawsODhgbhaAjRMlUOduvt5sMG1i/Myqq135trj5H3Lk4N7ThKeQuYBrCY9t1CMX0thYGxnjR+laO0dSCDRsWk9r7w3hQ7gAYRgsl7u35uzYAGPtQkQKlMZWRLXEPhGy6f2YJf8oDh5uYWu0493AXvgGCNAwh8KEcaNEuQswFe28ixYYUnozg9J2K/xoyqKQ5NKILRRbWo2dr0+sjGA/2+1t+0Su+YvZflyGyIIe4EXwBM4SGy2fFDsoXnu2ipXbQ52yQ+KvpHjAZ9O+xzhct1FCA4knDOBR3zPcuAJGRMKw9udJ5TLM6MKQ9NFX9lMETQvGWNslRjdN7hUHUrG68pyjwcDbDmDoZCvQOmro2KMTSWrBh/Kliyzn4oxfuJgeNcFJ2w4UXCjrOrBBq+5S7l86TEut3ycwGeoEG7z0RjjKrbW5ywoxvievXbM/CApckfP5QceL/p4WKMvX6Wc9IEcT48TniHmEe8z+xVJ5lQuwrsN7/v4XvqUvT/tvXVuW/s9fj6DJSXWf2Sr0ocZ9mN9pPrte+3boQiH46VzB47dqzy1yAcLFixYsGDBggULFixYsGDBggULFixYsGDBggULDi78FEhlg/iPKcRaAAAAAElFTkSuQmCC"
+    }
+    if (tam = 18) {
+        s .= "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"
+        s .= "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"
+        s .= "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"
+        s .= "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"
+    }
+    return s
+}
+
 ; Sessao em uma linha curtinha, pro painelzinho.
 TextoSessaoCurta() {
     global Minigames, Parries, Parries2, SJs, Vara, TotensUsados
@@ -3513,7 +4499,10 @@ TextoSessaoCurta() {
     t := (mins >= 60 ? (mins // 60) "h" Format("{:02}", Mod(mins, 60)) : mins "min") b Minigames " peixes"
     if (ms >= 60000)
         t .= " (" Round(Minigames * 3600000 / ms) "/h)"
-    t .= b (Vara = "Oppressor" ? "parries " Parries "+" Parries2 : "SJ " SJs)
+    if (Vara = "Oppressor")
+        t .= b "parries " Parries "+" Parries2
+    else if (Vara = "Black Fairy")
+        t .= b "SJ " SJs
     if (TotensUsados)
         t .= b "totens " TotensUsados
     return t
@@ -3533,8 +4522,6 @@ PainelVara:
     Vara := CtlVara
     TeclaParry := TeclaDaVara[Vara]
     CtlTecla := NomeDaTecla(TeclaParry)          ; mostra a tecla dessa vara
-    PintarChips("Tecla")
-    AtualizarAviso()
     SalvarConfig()
 return
 
@@ -3555,6 +4542,9 @@ PainelOpcao:
     ResumoMin := MinutosDoTexto(CtlResumo), TimerMin := MinutosDoTexto(CtlTimer)
     UsarSundial := CtlSundial, UsarAurora := CtlAurora, ProcurarUpdate := CtlProcurarUpdate
     SlotSundial := CtlSlotSundial, SlotAurora := CtlSlotAurora
+    UsarHover := CtlHover
+    if (!UsarHover && IsObject(UI))
+        UI.hover := ""
     if (MostrarMarcas != CtlMarcas) {
         MostrarMarcas := CtlMarcas
         if (!MostrarMarcas)
@@ -3579,36 +4569,34 @@ PainelGuiClose:
     ExitApp
 return
 
-; Avisinho embaixo da vara.
-AtualizarAviso() {
-    global Vara, VarasProntas
-    if (Vara = "Black Fairy")
-        txt := "Black Fairy: use a skin padrao e a camera do jeito de sempre (o macro procura o cutelo no meio da tela). Tecla especial = a do Fisch."
-    else if (InStr("|" VarasProntas "|", "|" Vara "|"))
-        txt := "Use a skin padrao da vara (o macro foi calibrado nela). A tecla especial tem que ser a mesma que voce usa no Fisch."
-    else
-        txt := Vara ": ainda em construcao (proximo passo). Por enquanto o macro so joga com a Oppressor."
-    GuiControl, Painel:, CtlAviso, %txt%
-}
-
 ; "RButton" -> "Clique direito", "f" -> "F" (nome bonito pro painel).
 NomeDaTecla(tecla) {
-    if (tecla = "RButton")
-        return "Clique direito"
-    if (tecla = "Shift")
-        return "Shift"
+    static nomes := {"RButton": "Clique direito", "MButton": "Clique do meio", "XButton1": "Lateral 1"
+        , "XButton2": "Lateral 2", "Space": "Espaço", "CapsLock": "Caps Lock", "Shift": "Shift"
+        , "Ctrl": "Ctrl", "Alt": "Alt", "Tab": "Tab"}
+    if (nomes.HasKey(tecla))
+        return nomes[tecla]
     StringUpper, t, tecla
     return t
 }
 
 ; O contrario: o nome do painel -> tecla que o AutoHotkey entende.
 TeclaDoNome(nome) {
-    if (nome = "Clique direito")
-        return "RButton"
-    if (nome = "Shift")
-        return "Shift"
+    static teclas := {"Clique direito": "RButton", "Clique do meio": "MButton", "Lateral 1": "XButton1"
+        , "Lateral 2": "XButton2", "Espaço": "Space", "Caps Lock": "CapsLock", "Shift": "Shift"
+        , "Ctrl": "Ctrl", "Alt": "Alt", "Tab": "Tab"}
+    if (teclas.HasKey(nome))
+        return teclas[nome]
     StringLower, t, nome
     return t
+}
+
+; Nome curtinho pra caber na teclinha do painel.
+NomeCurtoTecla(tecla) {
+    static curtos := {"RButton": "Clique dir.", "MButton": "Clique meio", "CapsLock": "Caps"}
+    if (curtos.HasKey(tecla))
+        return curtos[tecla]
+    return NomeDaTecla(tecla)
 }
 
 ; FISCHMACRO-FIM (nao apague esta linha: o atualizador confere que o arquivo veio inteiro)

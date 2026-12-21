@@ -1,4 +1,4 @@
-14
-14
-- Atualização automática: quando sair versão nova, aparece o botão verde "Atualizar" no topo do painel (ele pergunta antes e guarda a versão antiga).
-- Aviso em amarelo quando o Roblox não tá em tela cheia.
+16
+16
+- Visual novo: 3 temas (Fluent, Oceano e Neon) na aba Aparência, listas que abrem, tecla especial "clica e aperta" e estatísticas em cartões.
+- Vara normal: o macro joga com qualquer vara que tem a barra branca padrão do Fisch.
