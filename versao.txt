@@ -1,4 +1,8 @@
-16
-16
-- Visual novo: 3 temas (Fluent, Oceano e Neon) na aba Aparência, listas que abrem, tecla especial "clica e aperta" e estatísticas em cartões.
-- Vara normal: o macro joga com qualquer vara que tem a barra branca padrão do Fisch.
+23
+23
+- Modo Automático (primeiro da lista de varas): reconhece sozinho se o minigame é de barra normal, Oppressor ou Black Fairy e se adapta na hora, com a roda dourada girando grandona no meio da tela, a rodinha na cabeça da mascote e um som de adaptação.
+- Pesca de novo mais rápido depois do peixe (o fim do minigame é confirmado mais rápido e o macro aprende quanto precisa esperar).
+- Galeria de temas nova: 23 temas (Aesthetic, Synthwave, Sakura, Galáxia, Aurora, Pôr do sol, Pastel, Catppuccin, Dracula, Tokyo Night e mais) e "Sua imagem" (uma foto do seu PC de fundo).
+- Mascote nova: a Koharu nas varas normais (a Uki fica na Oppressor e a Kurone na Black Fairy).
+- Aba Configurações com barrinhas de arrastar: tempo segurando o lançamento, espera depois do peixe e relançar.
+- O painel não pisca mais e o marcador no jogo ficou mais fluido (até 60 quadros por segundo).
