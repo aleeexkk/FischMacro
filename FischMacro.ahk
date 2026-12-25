@@ -81,6 +81,14 @@
 ;            tirando de novo quando der certo). Som original quando o Automatico se adapta
 ;  PASSO 23: quando o Automatico se adapta, a roda dourada de 8 raios aparece grandona no meio da
 ;            tela girando o "tranco" de 1/8 de volta (liga/desliga no botao da roda, na aba Vara)
+;  PASSO 24: (teste) Astraeus Serenade: o minigame e o normal, mas a barra e dourada na esquerda e
+;            roxa na direita (nao branca). O modo "Vara normal" agora procura essa barra tambem
+;  PASSO 25: 1) o macro nao "desiste" mais quando o peixe escapa da barra: na barra normal o branco SOME
+;            quando o peixe sai, entao ele continua pela setinha, pelas pontas da barra ou pela fisica;
+;            e o fim do minigame agora e confirmado pela hotbar (a moldura fica escondida o minigame todo)
+;            2) Halibut Harpoon: segue o peixe e leva a barra pra cobrir tambem o "!" dos arpoes
+;            3) o painel ficou so com o Automatico (troca a vara no jogo e pronto); as teclas especiais
+;            da Oppressor e da Black Fairy trocam clicando nelas; uma foto da tela serve pras 4 varas
 ;  Calibrado em tela 1920x1080 (Roblox em tela cheia), com a skin padrao de cada vara.
 ;  Precisa do AutoHotkey v1.1 (o mesmo que roda o DeepFish)
 ; ============================================================
@@ -206,6 +214,20 @@ N_LinhaB := 941           ; linha da barra (mais alta que o trilho; aqui as seta
 N_TrilhoE := 575          ; ate onde a ponta esquerda da barra vai (bate na parede)
 N_TrilhoD := 1347         ; ate onde a ponta direita vai
 N_Larg := []              ; ultimas larguras "limpas" da barra (cada vara tem uma)
+FO := ""                  ; PASSO 25: o que o macro sabia da barra quando o peixe escapou (veja FO_Procurar)
+HB_Vista := ""            ; PASSO 25: onde fica a moldura da vara na hotbar (pra confirmar o fim do minigame)
+
+; ---------------- HALIBUT HARPOON (passo 25) ----------------
+; Medido no seu video (tela 1920x1080). A foto comeca na bolinha do "!" e termina na barra.
+HA_Y0 := 856              ; primeira linha da foto
+HA_Y1 := 932              ; ultima linha
+HA_TrilhoE := 566, HA_TrilhoD := 1360   ; paredes do trilho
+HA_AlturasMarca := [860, 866, 872, 878, 882]   ; alturas onde procura a bolinha do "!"
+HA_LinhasMarca := []      ; (onde comeca cada uma dentro da foto; feito no Calibrar)
+HA_Segurar := 700         ; ms: os arpoes acertam ate ~0,6s depois que o "!" some
+HA_Larg := []             ; ultimas larguras da barra
+HA_MarcaX := -1, HA_MarcaT := 0, HA_MarcaN := 0   ; onde ta o "!", quando foi visto e quantas vezes
+HA_PxX := -1, HA_PxT := 0, HA_PxV := 0            ; velocidade do peixe
 
 ; ---------------- GRAVADOR (pra eu ajustar o controle com os SEUS dados) ----------------
 ; Grava, a cada foto do minigame: posicao da barra, do peixe, se tava segurando o clique...
@@ -226,18 +248,19 @@ FlagranteMax := 3          ; no maximo 3 flagrantes por vez que abrir o macro (c
 ; A janela do macro. O que voce escolhe nela fica salvo no FischMacro.ini (mesma pasta);
 ; os valores daqui de cima so valem na primeira vez (ou se apagar o .ini).
 ArquivoIni := A_ScriptDir "\FischMacro.ini"
-Vara := "Oppressor"                     ; vara escolhida (no Automatico: a que ele ta usando agora)
-ModoAuto := true                         ; PASSO 21: Automatico (o macro descobre a vara sozinho)
+Vara := "Normal"                        ; a vara que o Automatico ta usando agora
 AutoUltima := "Normal"                   ; a ultima vara em que o Automatico se adaptou
 AutoAdaptacoes := 0, AutoAdaptouT := 0   ; quantas vezes adaptou nessa sessao / quando (pro HUD)
 SomAdaptar := true                       ; PASSO 22: toca o som quando o Automatico se adapta
 RodaGrande := true                       ; PASSO 23: mostra a roda grandona no meio da tela
 RodaHwnd := 0
+AstraOn := false, A_LargB := []          ; PASSO 24: tava vendo a barra da Astraeus? / larguras dela
 AutoCand := "", AutoCandN := 0          ; vara que o Automatico ta "desconfiando" (e quantas vezes viu)
 ModoPerfil := "", CapHMax := 0           ; onde cada vara olha na tela (feito no Calibrar)
-ListaVaras := "Oppressor|Black Fairy|Normal"     ; varas que aparecem no painel ("Normal" = qualquer vara sem minigame proprio)
-VarasProntas := "Oppressor|Black Fairy|Normal"   ; varas que o macro ja sabe jogar
-TeclaPadrao := {"Oppressor": "RButton", "Black Fairy": "f", "Normal": "RButton"}   ; tecla especial de cada vara (padrao)
+; Os minigames que o macro conhece ("Normal" = qualquer vara com a barra branca), na ordem em que o
+; Automatico desempata: a Halibut e a Oppressor "acendem" a Black Fairy, por isso vem antes dela.
+OrdemVaras := ["Halibut", "Oppressor", "Black Fairy", "Normal"]
+TeclaPadrao := {"Oppressor": "RButton", "Black Fairy": "f"}   ; tecla especial (padrao); as outras nao usam
 TeclaDaVara := {}                       ; a tecla de cada vara (vem do .ini)
 ListaTeclas := "Clique direito|F|E|Q|R|T|G|Z|X|C|V|Shift"
 ; Conferir a vara (passo 11): antes de cada lancamento olha a hotbar; se a vara nao ta na
@@ -264,8 +287,8 @@ VigiaAvisar := 6          ;   6 sem peixe (~3 min) -> avisa no Discord
 VigiaParar := 20          ;   20 sem peixe (~10 min) -> para o macro e avisa (algo ta errado no jogo)
 
 ; ---------------- ATUALIZACAO AUTOMATICA (passo 14) ----------------
-VersaoMacro := "23"       ; nome da versao (aparece no painel)
-BuildMacro := 23          ; numero da versao: so cresce. O macro compara com o do versao.txt no GitHub
+VersaoMacro := "25"       ; nome da versao (aparece no painel)
+BuildMacro := 25          ; numero da versao: so cresce. O macro compara com o do versao.txt no GitHub
 UpdateBase := "https://raw.githubusercontent.com/aleeexkk/FischMacro/main/"   ; onde ficam FischMacro.ahk e versao.txt
 ProcurarUpdate := true    ; procura versao nova quando o macro abre (da pra desligar na aba Ajuda)
 UpdReq := "", UpdNovo := 0, UpdVersao := "", UpdNovidades := "", UpdAvisarNada := false, UpdComeco := 0
@@ -410,7 +433,7 @@ FlagUltima := 0       ; quando tirou a ultima foto
 FlagFoto := 0         ; numero da foto dentro do flagrante
 FlagPasta := ""       ; pasta do flagrante atual
 FlagDC := 0           ; "camera" grande do flagrante
-CapDC := 0            ; "camera" do macro (preparada na funcao CapturaIniciar)
+CapDC := 0, CapBase := 0, CapBits := 0, CapY0 := 0   ; "camera" do macro (preparada na funcao CapturaIniciar)
 MarcaUlt := {}        ; ultima posicao de cada marcador colorido
 CaixaVerde := false   ; o marcador da caixa ta verde (brilhando)?
 HUD_Y0 := 806, HUD_ALT := 96   ; PASSO 17: faixa da tela do HUD da Uki (1080p): fora do que o macro fotografa
@@ -446,10 +469,6 @@ LigarDesligar:
         Anotar("parou (" TeclaLigar ")")
         return
     }
-    if (!ModoAuto && !InStr("|" VarasProntas "|", "|" Vara "|")) {   ; vara que o macro ainda nao sabe jogar
-        Status("A " Vara " ainda nao ta pronta (vem no proximo passo).`nPor enquanto escolhe a Oppressor no painel.")
-        return
-    }
     if (!AcharRoblox()) {                ; nao achou o Roblox -> nem liga
         Status("Nao achei o Roblox! Abre o jogo e tenta de novo.")
         return
@@ -460,7 +479,7 @@ LigarDesligar:
     Pausado := false
     RodandoDesde := A_TickCount              ; comeca a contar o tempo da sessao
     SemPeixeSeguidos := 0
-    Avisar("ligado - vara " Vara ".")
+    Avisar("ligado.")
     WinActivate, ahk_id %RobloxID%           ; traz o Roblox pra frente
     WinWaitActive, ahk_id %RobloxID%, , 2    ; espera ate 2s ele ficar na frente
     SetTimer, LoopPrincipal, -1              ; roda o loop "por fora", pra F1 continuar funcionando
@@ -578,9 +597,11 @@ LoopPrincipal:
 
         ; ---- PASSO 2: so olhar (e cronometrar cada parte) ----
         t0 := Agora()
-        if (ModoAuto && (Etapa = "ESPERAR" || Etapa = "INICIO")) {
-            AutoSondar((Etapa = "INICIO") ? 1 : 3)   ; PASSO 21: Automatico - olha do jeito das 3 varas
+        if (Etapa = "ESPERAR" || Etapa = "INICIO" || Resgate) {
+            AutoSondar((Etapa = "INICIO") ? 1 : 3)   ; PASSO 21: Automatico - olha do jeito de todas as varas
             t1 := Agora()
+            if (Resgate && MinigameOn && Vara != AutoUltima)
+                AutoAdaptou()                        ; PASSO 25: tava jogando do jeito errado: troca no meio
         } else {
             Capturar()      ; tira a "foto" da faixa do minigame
             t1 := Agora()
@@ -612,7 +633,11 @@ LoopPrincipal:
         ; logo depois de um parry (PARRY!/MISS na tela), espera mais antes de achar que acabou
         limiteSumir := (Ret != "" || (UltimoParryT && A_TickCount - UltimoParryT < 2500)) ? TempoSumirParry
             : (Vara = "Oppressor") ? TempoSumir : TempoSumirRapido   ; PASSO 22
-        MinigameAcabou := (SumiuDesde && A_TickCount - SumiuDesde >= limiteSumir)
+        MinigameAcabou := false, Resgate := false
+        if (Etapa = "MINIGAME" && SumiuDesde) {      ; PASSO 25: a hotbar confirma se acabou mesmo
+            MinigameAcabou := FimDoMinigame(A_TickCount - SumiuDesde, limiteSumir)
+            Resgate := (!MinigameAcabou && A_TickCount - SumiuDesde > limiteSumir)   ; nao acabou: olha do jeito de todas
+        }
 
         ; ---- PASSO 3: etapas (cada volta do loop faz so um pedacinho da etapa atual) ----
         if (Etapa = "INICIO") {
@@ -721,6 +746,8 @@ LoopPrincipal:
                     Alvo := RetAlvoX
                 else if (caixaAtiva)
                     Alvo := UltimaCaixaC         ; tem caixa: leva a barra pra cima dela
+                else if (Vara = "Halibut")
+                    Alvo := AlvoHalibut()        ; PASSO 25: o peixe e o "!" dentro da barra
                 else
                     Alvo := PeixeX               ; sem nada: segue o peixe (passo 4)
 
@@ -736,8 +763,8 @@ LoopPrincipal:
                 SoltarClique()
                 Ret := "", RetAlvoX := -1
                 UltimoDentro := FramesMg ? Round(FramesDentro * 100 / FramesMg) : 0
-                Minigames++
-                Anotar("minigame " Minigames " acabou: " Round((A_TickCount - EtapaT) / 1000, 1) "s, peixe dentro da barra " UltimoDentro "%")
+                Minigames++, Resgate := false
+                Anotar("minigame " Minigames " acabou (" UI_NomeVara(Vara) "): " Round((A_TickCount - EtapaT) / 1000, 1) "s, peixe dentro da barra " UltimoDentro "%")
                 if (GravarLog)
                     SalvarLog()                  ; joga as anotacoes desse minigame no arquivo
                 MudarEtapa("DEPOIS")
@@ -801,8 +828,18 @@ Calibrar() {
         , te: Round((BF_TrilhoE - FaixaE) * S), td: Round((BF_TrilhoD - FaixaE) * S)}
     ModoPerfil["Normal"] := {y: Round(cy + ch - (1080 - N_LinhaT) * S), h: Round((N_LinhaB - N_LinhaT) * S) + 1
         , te: Round((N_TrilhoE - FaixaE) * S), td: Round((N_TrilhoD - FaixaE) * S)}
-    CapHMax := Max(ModoPerfil["Oppressor"].h, ModoPerfil["Black Fairy"].h, ModoPerfil["Normal"].h)
-    N_Larg := []
+    ModoPerfil["Halibut"] := {y: Round(cy + ch - (1080 - HA_Y0) * S), h: Round((HA_Y1 - HA_Y0) * S) + 1
+        , te: Round((HA_TrilhoE - FaixaE) * S), td: Round((HA_TrilhoD - FaixaE) * S)}
+    HA_LinhasMarca := []
+    for i, f in HA_AlturasMarca
+        HA_LinhasMarca.Push(Round((f - HA_Y0) * S) * CapW)
+    ; PASSO 25: uma foto so, que cobre as linhas de todas as varas (cada uma olha o pedaco dela)
+    CapY0 := 999999, CapHMax := 0
+    for i, f in ModoPerfil
+        CapY0 := Min(CapY0, f.y)
+    for i, f in ModoPerfil
+        CapHMax := Max(CapHMax, f.y + f.h - CapY0)
+    N_Larg := [], HA_Larg := [], FO := ""
     if (true) {                                     ; PASSO 8: a Black Fairy olha outras linhas
         BF_LinhaCorda := [], BF_LinhaVao := []      ; onde comeca cada linha dentro da foto
         for i, f in BF_Cordas
@@ -824,6 +861,7 @@ Calibrar() {
     TelaCheia := (Abs(cw / ch - 16 / 9) <= 0.06)       ; PASSO 13.1: tela cheia 16:9 (ex.: 1920x1080)?
     TelaAviso := TelaCheia ? "" : "AVISO: Roblox fora da tela cheia (" TelaTxt ") - aperta F11 no Roblox"
     CapturaIniciar(CapW, CapHMax)                   ; PASSO 21: cabe a foto de qualquer vara
+    AplicarModo(Vara)                               ; (agora que a foto existe, aponta pro pedaco dessa vara)
     ; faixa acima do trilho (2o parry): mesma largura da foto principal, de BandaY1 ate BandaY2
     if (IsObject(Banda))
         ApagarCamera(Banda)
@@ -840,46 +878,49 @@ Calibrar() {
 
 ; PASSO 21: olha do jeito dessa vara (de onde tira a foto e onde fica o trilho dentro dela).
 AplicarModo(m) {
-    global ModoPerfil, CapY, CapH, TrilhoE, TrilhoD
+    global ModoPerfil, CapY, CapH, TrilhoE, TrilhoD, CapBits, CapBase, CapY0, CapW
     p := ModoPerfil[m]
     if (!IsObject(p))
-        p := ModoPerfil["Oppressor"]
+        p := ModoPerfil["Normal"]
     CapY := p.y, CapH := p.h, TrilhoE := p.te, TrilhoD := p.td
+    CapBits := CapBase ? CapBase + (CapY - CapY0) * CapW * 4 : 0   ; PASSO 25: o pedaco dessa vara na foto unica
 }
 
 ; PASSO 21: troca a vara em uso (Automatico): jeito de olhar, tecla especial e mascote do HUD.
 AjustarModo(m) {
-    global Vara, TeclaParry, TeclaDaVara, N_Larg
+    global Vara, TeclaParry, TeclaDaVara, N_Larg, HA_Larg
     if (Vara = m)
         return
     Vara := m
     TeclaParry := TeclaDaVara[m]
     AplicarModo(m)
-    N_Larg := []                                    ; memoria da largura da barra normal
+    N_Larg := [], HA_Larg := []                     ; memoria da largura da barra
 }
 
-; PASSO 21: Automatico. Tira a foto do jeito das 3 varas e ve quem enxerga um minigame. Prioridade:
-; Oppressor > Black Fairy > normal (parte do minigame da Oppressor "acende" a guitarra da Black Fairy,
-; mas o contrario nunca acontece; e a barra normal so acende nela mesma - testado nas gravacoes).
+; PASSO 21: Automatico. Olha a foto do jeito de todas as varas e ve quem enxerga um minigame. Prioridade:
+; a da lista OrdemVaras (parte do minigame da Oppressor "acende" a guitarra da Black Fairy, mas o
+; contrario nunca acontece; a barra normal e a Halibut so acendem nelas mesmas - testado nas gravacoes).
 ; Pra trocar de vara precisa ver a outra "precisa" vezes seguidas (um quadro estranho nao engana);
 ; enquanto nao tem certeza, finge que nao viu minigame (nao comeca a jogar do jeito errado).
 ; No fim deixa a foto analisada (MinigameOn, BarraE, PeixeX...) do jeito da vara escolhida.
 AutoSondar(precisa := 3) {
-    global Vara, MinigameOn, AutoCand, AutoCandN
+    global Vara, MinigameOn, AutoCand, AutoCandN, OrdemVaras
     base := Vara, viu := {}
-    for i, m in ["Oppressor", "Black Fairy", "Normal"] {
+    Capturar(true)                                  ; PASSO 25: uma foto so pra todas
+    for i, m in OrdemVaras {
         if (m = base)
             continue
         AjustarModo(m)
-        Capturar()
         VerMinigame()
         viu[m] := MinigameOn
     }
-    AjustarModo(base)                               ; a vara atual por ultimo: a foto fica dela
-    Capturar()
+    AjustarModo(base)                               ; a vara atual por ultimo: os numeros ficam dela
     VerMinigame()
     viu[base] := MinigameOn
-    achou := viu["Oppressor"] ? "Oppressor" : viu["Black Fairy"] ? "Black Fairy" : viu["Normal"] ? "Normal" : ""
+    achou := ""
+    for i, m in OrdemVaras
+        if (achou = "" && viu[m])
+            achou := m
     if (achou = "" || achou = base) {
         AutoCandN := 0
         return achou
@@ -894,7 +935,6 @@ AutoSondar(precisa := 3) {
     }
     AutoCandN := 0
     AjustarModo(achou)                              ; adapta!
-    Capturar()
     VerMinigame()
     return achou
 }
@@ -939,7 +979,7 @@ TocarSomAdaptou() {
 ; PASSO 21: o minigame comecou numa vara diferente da ultima: avisa e lembra.
 AutoAdaptou() {
     global
-    if (!ModoAuto || Vara = AutoUltima)
+    if (Vara = AutoUltima)
         return
     Anotar("Automatico: adaptei de " UI_NomeVara(AutoUltima) " pra " UI_NomeVara(Vara))
     AutoUltima := Vara, AutoAdaptacoes++, AutoAdaptouT := A_TickCount
@@ -954,7 +994,7 @@ AutoAdaptou() {
 
 ; Prepara um "papel fotografico" na memoria pra receber a foto da tela.
 CapturaIniciar(w, h) {
-    global CapDC, CapBMP, CapBits, CapOld
+    global CapDC, CapBMP, CapBase, CapOld
     if (CapDC) {                                    ; ja tinha um? apaga o velho antes
         DllCall("SelectObject", "Ptr", CapDC, "Ptr", CapOld)
         DllCall("DeleteObject", "Ptr", CapBMP)
@@ -969,17 +1009,18 @@ CapturaIniciar(w, h) {
     NumPut(1, bi, 12, "UShort")                     ;   1 plano
     NumPut(32, bi, 14, "UShort")                    ;   32 bits por pixel (azul, verde, vermelho, sobra)
     CapBMP := DllCall("CreateDIBSection", "Ptr", CapDC, "Ptr", &bi, "UInt", 0
-        , "Ptr*", CapBits, "Ptr", 0, "UInt", 0, "Ptr")   ; CapBits = endereco dos pixels
+        , "Ptr*", CapBase, "Ptr", 0, "UInt", 0, "Ptr")   ; CapBase = endereco dos pixels
     CapOld := DllCall("SelectObject", "Ptr", CapDC, "Ptr", CapBMP, "Ptr")
     DllCall("ReleaseDC", "Ptr", 0, "Ptr", hdcTela)
 }
 
 ; Copia o pedaco da tela pro "papel" (bem mais rapido que ler pixel por pixel da tela).
-Capturar() {
-    global CapDC, CapX, CapY, CapW, CapH
+Capturar(tudo := false) {
+    global CapDC, CapX, CapY, CapW, CapH, CapY0, CapHMax
+    y := tudo ? CapY0 : CapY, h := tudo ? CapHMax : CapH     ; PASSO 25: a foto inteira ou so o pedaco da vara
     hdcTela := DllCall("GetDC", "Ptr", 0, "Ptr")
-    DllCall("gdi32\BitBlt", "Ptr", CapDC, "Int", 0, "Int", 0, "Int", CapW, "Int", CapH
-        , "Ptr", hdcTela, "Int", CapX, "Int", CapY, "UInt", 0x00CC0020)   ; 0x00CC0020 = copiar
+    DllCall("gdi32\BitBlt", "Ptr", CapDC, "Int", 0, "Int", y - CapY0, "Int", CapW, "Int", h
+        , "Ptr", hdcTela, "Int", CapX, "Int", y, "UInt", 0x00CC0020)   ; 0x00CC0020 = copiar
     DllCall("ReleaseDC", "Ptr", 0, "Ptr", hdcTela)
 }
 
@@ -1249,7 +1290,9 @@ VerNormal() {
     }
     CaixaE := -1, CaixaD := -1, CaixaAcesa := false, Acesa1 := 0, Acesa2 := 0
     if (!MinigameOn) {
-        BarraE := -1, BarraD := -1, PeixeX := -1, PeixePerdido := 0, BarraLarg := 0, N_Larg := []
+        BarraE := -1, BarraD := -1, PeixeX := -1, PeixePerdido := 0, BarraLarg := 0
+        if (Etapa != "MINIGAME")             ; PASSO 25: no meio do minigame nao esquece a largura
+            N_Larg := []
         return false
     }
 
@@ -1280,7 +1323,7 @@ VerNormal() {
 
     ; --- peixe: o candidato mais perto de onde ele tava (ele nao "teleporta") ---
     if (PeixeX < 0)
-        PeixeX := (BarraE + BarraD) / 2      ; o peixe comeca no meio da barra
+        PeixeX := (BarraE + BarraD) / 2, PeixePerdido := (Etapa = "MINIGAME") ? 10 : 0   ; comeca no meio da barra
     melhor := ""
     for i, c in cands
         if (melhor = "" || Abs(c - PeixeX) < Abs(melhor - PeixeX))
@@ -1292,13 +1335,637 @@ VerNormal() {
     return true
 }
 
-; Olha a foto do jeito certo pra vara escolhida.
+; PASSO 24: barra branca ou a da Astraeus? Comeca pela que viu na ultima foto.
+VerNormalOuAstraeus() {
+    global
+    local antX, antP, antE, antD, ok
+    antX := PeixeX, antP := PeixePerdido, antE := BarraE, antD := BarraD, ok := false
+    if (AstraOn)
+        ok := VerAstraeus(antX, antP, antE, antD)
+    if (!ok && VerNormal())
+        ok := true, AstraOn := false, A_LargB := []
+    if (!ok && !AstraOn && VerAstraeus(-1, 0, -1, -1))
+        ok := true, AstraOn := true
+    if (Etapa != "MINIGAME") {
+        if (!ok)
+            AstraOn := false, A_LargB := []
+        return ok
+    }
+    if (ok) {
+        FO_Guardar()                                ; PASSO 25: lembra de tudo, caso o peixe escape
+        return true
+    }
+    return FO_Procurar()                            ; PASSO 25: o branco sumiu - o peixe saiu da barra?
+}
+
+; PASSO 24: barra da Astraeus Serenade: ponta esquerda dourada (D8C55B), ponta direita roxa
+; (9E59FF) e peixe marrom-acinzentado (98816E) ou o cinza-azulado de sempre.
+; antX/antP/antE/antD = peixe e barra da foto anterior (o VerNormal apaga os dele quando nao acha nada).
+VerAstraeus(antX, antP, antE, antD) {
+    global
+    local x, k, px, r, g, b, n, linB, our, rox, pei, esc, nO, nR, E, D, w, fS, lastF, fw, cands, Pk, cK
+    local dentro, fora, L, i, c, melhor
+    linB := (CapH - 1) * CapW, n := TrilhoD - TrilhoE + 1
+    E := -1, D := -1, nO := 0, nR := 0, fS := -1, lastF := -1, cands := [], Pk := [], Pk[0] := 0, cK := 0
+    x := TrilhoE
+    while (x <= TrilhoD + 2) {
+        our := false, rox := false, pei := false, esc := false
+        if (x <= TrilhoD) {
+            Loop, 2                              ; linha do trilho e linha da barra
+            {
+                k := A_Index
+                px := NumGet(CapBits + ((k = 1 ? 0 : linB) + x) * 4, 0, "UInt")
+                r := (px >> 16) & 0xFF, g := (px >> 8) & 0xFF, b := px & 0xFF
+                if (Abs(r - 0xD8) <= 14 && Abs(g - 0xC5) <= 14 && Abs(b - 0x5B) <= 14)
+                    our := true
+                else if (Abs(r - 0x9E) <= 14 && Abs(g - 0x59) <= 14 && b >= 0xF1)
+                    rox := true
+                else if (k = 1) {
+                    if ((Abs(r - 0x98) <= 20 && Abs(g - 0x81) <= 20 && Abs(b - 0x6E) <= 20)
+                        || (Abs(r - 0x43) <= 12 && Abs(g - 0x4B) <= 12 && Abs(b - 0x5B) <= 12))
+                        pei := true
+                    else if (Max(r, g, b) <= 0x5C)
+                        esc := true
+                }
+            }
+            if (our) {
+                nO++
+                if (E < 0)
+                    E := x
+            }
+            if (rox)
+                nR++, D := x
+            cK += esc, Pk[x - TrilhoE + 1] := cK
+        }
+        if (pei) {
+            if (fS < 0)
+                fS := x
+            lastF := x
+        } else if (fS >= 0 && x - lastF > 1) {
+            fw := lastF - fS + 1
+            if (fw >= 4 * S && fw <= 14 * S)
+                cands.Push((fS + lastF) / 2)
+            fS := -1
+        }
+        x++
+    }
+    MinigameOn := false
+    w := D - E + 1
+    if (nO >= 6 * S && nR >= 6 * S && w >= 60 * S && w <= 0.97 * n) {
+        dentro := Pk[D - TrilhoE + 1] - Pk[E - TrilhoE], fora := cK - dentro
+        MinigameOn := (dentro <= 0.15 * w && (n - w < 30 * S || fora >= 0.6 * (n - w)))
+    }
+    CaixaE := -1, CaixaD := -1, CaixaAcesa := false, Acesa1 := 0, Acesa2 := 0
+    if (!MinigameOn) {
+        BarraE := -1, BarraD := -1, PeixeX := -1, PeixePerdido := 0, BarraLarg := 0
+        return false
+    }
+    ; largura de verdade: peixe ou estrela em cima da ponta esconde um pedaco da barra
+    L := A_LargB.Length() ? Mediana(A_LargB) : w
+    if (w >= L - 3 * S || A_LargB.Length() < 5) {
+        A_LargB.Push(w)
+        if (A_LargB.Length() > 15)
+            A_LargB.RemoveAt(1)
+    } else if (antE >= 0) {                        ; ficou curta: confia na ponta que menos "pulou"
+        if (Abs(E - antE) <= Abs(D - antD))
+            D := Min(TrilhoD, E + L - 1)
+        else
+            E := Max(TrilhoE, D - L + 1)
+    }
+    BarraE := E, BarraD := D, BarraLarg := D - E + 1
+    PeixeX := (antX >= 0) ? antX : (E + D) / 2, PeixePerdido := antP
+    melhor := ""
+    for i, c in cands
+        if (melhor = "" || Abs(c - PeixeX) < Abs(melhor - PeixeX))
+            melhor := c
+    if (melhor != "" && (Abs(melhor - PeixeX) <= 80 * S || PeixePerdido >= 10))
+        PeixeX := melhor, PeixePerdido := 0
+    else
+        PeixePerdido++
+    return true
+}
+
+; ============================================================
+;  PEIXE FORA DA BARRA (PASSO 25)
+; ============================================================
+; Na barra normal, quando o peixe escapa a barra branca SOME (sobra so a setinha cinza dentro dela).
+; Antes o macro achava que o minigame tinha acabado. Agora ele continua jogando "sem o branco":
+;   1. o trilho escuro e o peixe continuam na tela -> o minigame nao acabou
+;   2. a setinha cinza fica sempre na mesma distancia da ponta -> da pra calcular onde a barra ta
+;   3. sem setinha: procura as duas pontas da barra (o degrau de cor) perto de onde ela devia estar
+;   4. nem isso: calcula pela fisica (o macro sabe quando segurou e quando soltou o clique)
+; FO guarda o que ele sabia na ultima foto boa: L = largura, X = peixe, C = meio da barra...
+
+; Chamado a cada foto em que a barra branca (ou a da Astraeus) apareceu direitinho.
+FO_Guardar() {
+    global
+    local agora
+    agora := Agora()
+    if (!IsObject(FO))
+        FO := {fora: 0, vezes: 0}
+    if (FO.fora) {
+        Anotar("o peixe saiu da barra - continuei jogando e a barra voltou " Round((agora - FO.fora) / 1000, 1) "s depois")
+        FO.fora := 0
+    }
+    FO.L := AstraOn ? (A_LargB.Length() ? Mediana(A_LargB) : BarraLarg) : (N_Larg.Length() ? Mediana(N_Larg) : BarraLarg)
+    FO.C := (BarraE + BarraD) / 2, FO.v := VelBarra, FO.X := PeixeX
+    FO.t := agora, FO.tC := agora, FO.tX := agora, FO.tM := agora, FO.ev := agora, FO.mT := 0, FO.nFora := 0
+    FO.perto := (Min(PeixeX - BarraE, BarraD - PeixeX) < 30 * S)      ; o peixe tava quase saindo?
+}
+
+; A barra branca sumiu: acha a barra e o peixe de outro jeito. Devolve true se o minigame continua.
+FO_Procurar() {
+    global
+    local agora, larg, n, x, px, r, g, b, mx, mn, ehF, ehC, cK, Pk, fS, lastF, fw, k, conf, cands
+    local lin8, l5, l11, l17, a0, comp, sEsq, sDir, dist, mE, m2, porSeta, pE, raio, e2, d2, q1, q2, nota, notaMax
+    local perto, i, c, meio, esq, dirt, dentroK, foraN, frac, forte, melhor, lim, minC, maxC
+    MinigameOn := false
+    BarraE := -1, BarraD := -1, BarraLarg := 0
+    CaixaE := -1, CaixaD := -1, CaixaAcesa := false, Acesa1 := 0, Acesa2 := 0
+    if (!IsObject(FO) || !FO.t)
+        return false
+    agora := Agora(), larg := FO.L, n := TrilhoD - TrilhoE + 1
+    if (agora - FO.t > 12000 || larg < 40 * S)             ; 12s sem ver o branco: ai acabou mesmo
+        return false
+    FO_Andar(agora)                                         ; onde a barra devia estar agora (fisica)
+
+    ; ---- passa pelo trilho: conta o escuro, acha o peixe (cinza-azulado) e as setinhas (cinza) ----
+    lin8 := Round(8 * S) * CapW, l5 := Round(5 * S) * CapW, l11 := Round(11 * S) * CapW, l17 := Round(17 * S) * CapW
+    cK := 0, Pk := [], Pk[0] := 0, fS := -1, lastF := -1, cands := [], a0 := -1, sEsq := -1, sDir := -1
+    x := TrilhoE
+    while (x <= TrilhoD + 2) {
+        ehF := false, ehC := false
+        if (x <= TrilhoD) {
+            px := NumGet(CapBits + x * 4, 0, "UInt")
+            r := (px >> 16) & 0xFF, g := (px >> 8) & 0xFF, b := px & 0xFF
+            mx := Max(r, g, b)
+            if (mx <= 0x70 && b - r >= 0x0A && b >= 0x4C && g >= r && r >= 0x30)
+                ehF := true
+            else if (mx <= 0x5C)
+                cK++
+            Pk[x - TrilhoE + 1] := cK
+            px := NumGet(CapBits + (lin8 + x) * 4, 0, "UInt")          ; altura do meio da setinha
+            r := (px >> 16) & 0xFF, g := (px >> 8) & 0xFF, b := px & 0xFF
+            mx := Max(r, g, b), mn := Min(r, g, b)
+            ehC := (mx >= 0x74 && mx <= 0x9A && mx - mn <= 0x0A)
+        }
+        if (ehF) {
+            if (fS < 0)
+                fS := x
+            lastF := x
+        } else if (fS >= 0 && x - lastF > 1) {
+            fw := lastF - fS + 1
+            if (fw >= 4 * S && fw <= 14 * S) {
+                k := (fS + lastF) // 2                         ; confere nas outras alturas (o peixe e um risco em pe)
+                conf := FO_CorPeixe(l5 + k) + FO_CorPeixe(l11 + k) + FO_CorPeixe(l17 + k)
+                if (conf >= 2)
+                    cands.Push((fS + lastF) / 2)
+            }
+            fS := -1
+        }
+        if (ehC) {
+            if (a0 < 0)
+                a0 := x
+        } else if (a0 >= 0) {
+            comp := x - a0
+            if (comp >= 20 * S && comp <= 35 * S) {
+                k := FO_LadoSeta(a0, x - 1)
+                if (k = 1)
+                    sEsq := a0
+                else if (k = 2)
+                    sDir := x - 1
+            }
+            a0 := -1
+        }
+        x++
+    }
+
+    ; ---- onde ta a barra? 1o a setinha (distancia da ponta medida no video: 5% da largura + 6px) ----
+    mE := "", porSeta := false, dist := 0.05 * larg + 6 * S, pE := FO.C - larg / 2
+    if (sEsq >= 0)
+        mE := sEsq - dist, porSeta := true
+    if (sDir >= 0) {
+        m2 := sDir + dist - larg + 1
+        if (mE = "" || Abs(m2 - pE) < Abs(mE - pE))
+            mE := m2
+        porSeta := true
+    }
+    if (porSeta && (mE < TrilhoE - 14 * S || mE + larg > TrilhoD + 14 * S))
+        mE := "", porSeta := false                              ; nao cabe no trilho: nao era a setinha
+    ; ---- 2o: as duas pontas (um degrau de cor em E e outro em E + largura, perto do lugar previsto) ----
+    if (mE = "") {
+        raio := Round((40 + Min(60, (agora - FO.tM) * 0.15)) * S), notaMax := 0
+        Loop, % raio * 2 + 1
+        {
+            e2 := Round(pE) - raio + A_Index - 1, d2 := e2 + Round(larg) - 1
+            if (e2 < TrilhoE - 3 || d2 > TrilhoD + 3)
+                continue
+            perto := 0                                          ; peixe colado numa ponta: vale a outra ponta
+            for i, c in cands
+                perto := (Abs(c - e2) <= 13 * S) ? 1 : (Abs(c - d2) <= 13 * S) ? 2 : perto
+            q1 := (e2 <= TrilhoE + 2 || perto = 1) ? 999 : FO_Degrau(e2)
+            if (q1 < 30)
+                continue
+            q2 := (d2 >= TrilhoD - 2 || perto = 2) ? 999 : Max(FO_Degrau(d2 - 1), FO_Degrau(d2), FO_Degrau(d2 + 1), FO_Degrau(d2 + 2))
+            if (q2 < 30 || (q1 = 999 && q2 = 999))
+                continue
+            nota := Min(q1, q2, 200) - Abs(e2 - pE) * 0.6
+            if (nota > notaMax)
+                notaMax := nota, mE := e2
+        }
+    }
+    minC := TrilhoE + larg / 2, maxC := TrilhoD - larg / 2
+    if (mE != "") {                                             ; achou: corrige a conta da fisica
+        meio := Max(minC, Min(maxC, mE + (larg - 1) / 2))
+        if (FO.mT && agora - FO.mT >= 5 && agora - FO.mT <= 120)
+            FO.v := FO.v * 0.5 + 0.5 * Max(-900 * S, Min(900 * S, (meio - FO.mC) * 1000 / (agora - FO.mT)))
+        FO.mC := meio, FO.mT := agora, FO.tM := agora, FO.C := meio
+    }
+
+    ; ---- o minigame ainda ta na tela? (trilho escuro em volta + peixe, setinha ou as pontas) ----
+    esq := Max(TrilhoE, Round(FO.C - larg / 2)), dirt := Min(TrilhoD, esq + Round(larg) - 1)
+    dentroK := Pk[dirt - TrilhoE + 1] - Pk[esq - TrilhoE]
+    foraN := n - (dirt - esq + 1) - (cands.Length() ? 12 * S : 0)
+    frac := (foraN > 30 * S) ? (cK - dentroK) / foraN : 1
+    forte := (cands.Length() || porSeta)
+    if (frac >= 0.6 && (forte || (mE != "" && agora - FO.ev < 500)))
+        FO.ev := agora, FO.nFora++, MinigameOn := true
+    else if (frac >= 0.6 && FO.nFora >= 3 && agora - FO.ev < 250)
+        MinigameOn := true                                      ; so piscou
+    if (!MinigameOn) {
+        PeixeX := -1, PeixePerdido := 0
+        return false
+    }
+
+    ; ---- o peixe: o candidato mais perto de onde ele tava ----
+    melhor := "", lim := (80 + (agora - FO.tX) * 0.8) * S
+    for i, c in cands
+        if (melhor = "" || Abs(c - FO.X) < Abs(melhor - FO.X))
+            melhor := c
+    if (melhor != "" && Abs(melhor - FO.X) <= lim)
+        FO.X := melhor, FO.tX := agora
+    BarraE := esq, BarraD := dirt, BarraLarg := dirt - esq + 1, PeixeX := FO.X, PeixePerdido := 0
+    if (!FO.fora)
+        FO.fora := agora, FO.vezes++
+    if (FO.nFora = 2 || FO.nFora = 12)
+        FO_Foto()                                               ; guarda uma fotinho (pra conferir as cores)
+    return true
+}
+
+; Fisica da barra: do ultimo instante conhecido ate agora, com os cliques que o macro mandou.
+FO_Andar(agora) {
+    global
+    local t, acel, vmax, c, v, minC, maxC
+    acel := Aceleracao * S, vmax := 900 * S, c := FO.C, v := FO.v, t := Max(FO.tC, agora - 500)
+    minC := TrilhoE + FO.L / 2, maxC := TrilhoD - FO.L / 2
+    while (t < agora) {
+        v += (CliqueEm(t - Atraso) ? acel : -acel) * 0.004
+        v := Max(-vmax, Min(vmax, v)), c += v * 0.004
+        if (c < minC)
+            c := minC, v := Max(v, 0)
+        if (c > maxC)
+            c := maxC, v := Min(v, 0)
+        t += 4
+    }
+    FO.C := c, FO.v := v, FO.tC := agora
+}
+
+; Esse ponto da foto tem a cor do peixe? (1/0)
+FO_CorPeixe(pos) {
+    global CapBits
+    px := NumGet(CapBits + pos * 4, 0, "UInt")
+    r := (px >> 16) & 0xFF, g := (px >> 8) & 0xFF, b := px & 0xFF
+    return (r >= 0x30 && b <= 0x70 && b - r >= 0x0A && b >= 0x4C && g >= r) ? 1 : 0
+}
+
+; A setinha entre x1 e x2 aponta pra que lado? 1 = esquerda, 2 = direita, 0 = nao e setinha.
+; (a cabeca dela e um "V" deitado: 6px acima e abaixo do meio so tem cinza perto da ponta)
+FO_LadoSeta(x1, x2) {
+    global CapBits, CapW, S
+    ne := 0, nd := 0, linhas := 0
+    for i, dy in [2, 14] {
+        base := CapBits + Round(dy * S) * CapW * 4, me := 0, md := 0, x := x1
+        while (x <= x2) {
+            px := NumGet(base + x * 4, 0, "UInt")
+            r := (px >> 16) & 0xFF, g := (px >> 8) & 0xFF, b := px & 0xFF
+            if (Max(r, g, b) >= 0x74 && Max(r, g, b) <= 0x9A && Max(r, g, b) - Min(r, g, b) <= 0x0A)
+                me += (x - x1 < 14 * S), md += (x2 - x < 14 * S)
+            x++
+        }
+        ne += me, nd += md, linhas += (me + md >= 2)
+    }
+    if (linhas < 2)
+        return 0
+    return (ne >= nd + 3) ? 1 : (nd >= ne + 3) ? 2 : 0
+}
+
+; O quanto a cor muda de um lado pro outro da coluna x (olha 2 alturas e fica com a menor).
+FO_Degrau(x) {
+    global CapBits, CapW, S
+    menor := 999
+    for i, dy in [5, 17] {
+        base := CapBits + (Round(dy * S) * CapW + x) * 4
+        p := NumGet(base - 8, 0, "UInt"), q := NumGet(base + 4, 0, "UInt")
+        dif := Abs(((p >> 16) & 0xFF) - ((q >> 16) & 0xFF)) + Abs(((p >> 8) & 0xFF) - ((q >> 8) & 0xFF)) + Abs((p & 0xFF) - (q & 0xFF))
+        menor := Min(menor, dif)
+    }
+    return menor
+}
+
+; Guarda uma fotinho da barra com o peixe fora (no maximo 8 por vez que abre o macro, so no seu PC).
+FO_Foto() {
+    global S, CapX, CapW, CapY, GravarLog, LogN
+    static cam := "", tiradas := 0
+    if (!GravarLog || tiradas >= 8)
+        return
+    if (!IsObject(cam) || cam.w != CapW) {
+        if (IsObject(cam))
+            ApagarCamera(cam)
+        cam := NovaCamera(CapW, Round(100 * S))
+    }
+    cam.x := CapX, cam.y := CapY - Round(46 * S), tiradas++        ; da altura 870 ate 970
+    FotografarCamera(cam)
+    pasta := A_ScriptDir "\FischMacro_flagrantes"
+    FileCreateDir, %pasta%
+    FormatTime, hora, , ddMM_HHmmss
+    SalvarBMP(pasta "\fora_" hora "_mg" LogN "_" tiradas ".bmp", cam.bits, cam.w, cam.h)
+}
+
+; O minigame acabou MESMO? A moldura branca da hotbar fica escondida durante o minigame inteiro e volta
+; assim que ele acaba (conferido nas gravacoes de todas as varas). Devolve 1 = a moldura ta la (acabou),
+; 0 = ta escondida (ainda ta no minigame), -1 = nao sei (nunca vi a moldura nessa rodada).
+HotbarVoltou() {
+    global HotbarCam, HB_Vista, ConferirVara, HotbarDesistiu
+    if (!ConferirVara || HotbarDesistiu || !IsObject(HB_Vista) || !IsObject(HotbarCam))
+        return -1
+    cam := HotbarCam, v := HB_Vista
+    if (cam.w != v.w || cam.h != v.h)
+        return -1
+    FotografarCamera(cam)
+    for i, dy in [0, -1, 1]
+        if (v.y + dy >= 0 && FracaoBranca(cam.bits + (v.y + dy) * cam.w * 4, v.x1 + 3, v.x2 - 3, 2) >= 0.75
+            && MolduraConfere(cam.bits, cam.w, cam.h, v.x1, v.x2, v.y + dy))
+            return 1
+    return 0
+}
+
+; Decide se o minigame acabou (sumiuMs = ha quanto tempo a barra nao aparece, normal = espera de sempre).
+FimDoMinigame(sumiuMs, normal) {
+    global FO, Vara, SumiuDesde
+    static ultT := 0, seguidas := 0, desde := 0, fotos := 0
+    if (SumiuDesde != desde)                                    ; sumiu agora: comeca a contar
+        desde := SumiuDesde, fotos := 0, seguidas := 0, ultT := 0
+    fotos++                                                     ; se o PC engasgar, o tempo passa sem foto nenhuma:
+    if (sumiuMs < 120 || fotos < 4)                             ; so vale depois de olhar algumas vezes
+        return false
+    if (A_TickCount - ultT < 40)                                ; confere de 40 em 40ms
+        return false
+    ultT := A_TickCount, volta := HotbarVoltou()
+    if (volta = 1) {                                            ; a hotbar voltou (2 olhadas seguidas): acabou
+        seguidas++
+        return (seguidas >= 2 && sumiuMs >= 160)
+    }
+    seguidas := 0
+    if (fotos < 12)
+        return false
+    desconfiado := (Vara = "Normal" && IsObject(FO) && (FO.fora || FO.perto))   ; sumiu com o peixe na ponta
+    if (volta = 0)
+        return (sumiuMs >= Max(normal, desconfiado ? 4000 : 2500))   ; escondida: ainda ta no minigame, espera mais
+    return (sumiuMs >= (desconfiado ? Max(normal, 900) : normal))
+}
+
+; ============================================================
+;  HALIBUT HARPOON (PASSO 25)
+; ============================================================
+; Medido no seu video (24/12). O trilho vai de 566 a 1360. Skin verde (a sua): barra verde-escura e trilho
+; azul-marinho; skin padrao: barra e trilho roxos. O peixe e um risco escuro em pe (o cabo da lula).
+; De tempos em tempos aparece uma bolinha com "!" em cima do trilho: e onde os arpoes vao cair. A barra
+; tem que cobrir o PEIXE e o "!" ao mesmo tempo ate os arpoes acertarem. A bolinha fica ~1s na tela e os
+; arpoes acertam ate ~0,6s DEPOIS dela sumir, entao o macro segura a posicao mais um pouco (HA_Segurar).
+VerHalibut() {
+    global
+    local antX, antP, antE, antD, n, sk, k, n1, n2, x, i, px, r, g, b, l1, l2, l3, l4, nV, nA, passo, meioB, meioT
+    local runS, lastB, bestS, bestE, vao, Pv, Pa, cV, cA, col, colE, colD, w, fS, lastF, fw, cands, fc, cobre, foraN, larg, melhor, c, naPonta
+    antX := PeixeX, antP := PeixePerdido, antE := BarraE, antD := BarraD
+    MinigameOn := false, n := TrilhoD - TrilhoE + 1
+    CaixaE := -1, CaixaD := -1, CaixaAcesa := false, Acesa1 := 0, Acesa2 := 0
+    l1 := Round((916 - HA_Y0) * S) * CapW, l2 := Round((922 - HA_Y0) * S) * CapW
+    l3 := Round((928 - HA_Y0) * S) * CapW, l4 := Round((932 - HA_Y0) * S) * CapW
+
+    ; ---- olhada rapida: 40 pontinhos do trilho. Tem as cores de alguma das 2 skins? ----
+    n1 := 0, n2 := 0
+    Loop, 40 {
+        px := NumGet(CapBits + (l2 + TrilhoE + Round((A_Index - 0.5) * n / 40)) * 4, 0, "UInt")
+        r := (px >> 16) & 0xFF, g := (px >> 8) & 0xFF, b := px & 0xFF
+        if (r <= 0x42 && g - r >= 6 && ((g >= b && g >= 0x18 && g <= 0x48 && r <= 0x26) || (b - g >= 9 && b >= 0x26 && b <= 0x78)))
+            n1++
+        else if ((Abs(r - 0x53) <= 14 && Abs(g - 0x48) <= 14 && Abs(b - 0xA0) <= 16) || (Abs(r - 0x2A) <= 14 && Abs(g - 0x26) <= 14 && Abs(b - 0x75) <= 16))
+            n2++
+    }
+    sk := (n1 >= 26) ? 1 : (n2 >= 26) ? 2 : 0
+    if (!sk) {
+        HA_Limpar()
+        return false
+    }
+
+    ; ---- o trilho de 2 em 2 px, em 4 alturas: barra, trilho vazio ou "outra coisa" (peixe, contorno) ----
+    passo := (S >= 0.75) ? 2 : 1, vao := 60 * S
+    runS := -1, lastB := -1, bestS := -1, bestE := -1, Pv := [], Pa := [], Pv[0] := 0, Pa[0] := 0, cV := 0, cA := 0
+    fS := -1, lastF := -1, cands := [], col := 0, x := TrilhoE
+    while (x <= TrilhoD) {
+        nV := 0, nA := 0
+        Loop, 4 {
+            px := NumGet(CapBits + (l%A_Index% + x) * 4, 0, "UInt")
+            r := (px >> 16) & 0xFF, g := (px >> 8) & 0xFF, b := px & 0xFF
+            if (sk = 1) {
+                if (g - r >= 6 && g >= b && g >= 0x18 && g <= 0x48 && r <= 0x26)
+                    nV++
+                else if (b - g >= 9 && g - r >= 6 && b >= 0x26 && b <= 0x78 && r <= 0x42)
+                    nA++
+            } else {
+                if (Abs(r - 0x53) <= 14 && Abs(g - 0x48) <= 14 && Abs(b - 0xA0) <= 16)
+                    nV++
+                else if (Abs(r - 0x2A) <= 14 && Abs(g - 0x26) <= 14 && Abs(b - 0x75) <= 16)
+                    nA++
+            }
+        }
+        col++, cV += (nV >= 2), cA += (nA >= 2), Pv[col] := cV, Pa[col] := cA
+        if (nV >= 2) {
+            if (runS < 0)
+                runS := x
+            else if (x - lastB > vao) {
+                if (lastB - runS > bestE - bestS)
+                    bestS := runS, bestE := lastB
+                runS := x
+            }
+            lastB := x
+        }
+        if (nV + nA <= 1) {                                     ; nem barra nem trilho em 3 das 4 alturas
+            if (fS < 0)
+                fS := x
+            lastF := x
+        } else if (fS >= 0) {
+            cands.Push([(fS + lastF) / 2, lastF - fS + passo])
+            fS := -1
+        }
+        x += passo
+    }
+    if (runS >= 0 && lastB - runS > bestE - bestS)
+        bestS := runS, bestE := lastB
+
+    ; ---- e minigame mesmo? barra inteirica e o resto do trilho com a cor do trilho ----
+    w := bestE - bestS + passo
+    if (bestS < 0 || w < 100 * S || w > 0.92 * n) {
+        HA_Limpar()
+        return false
+    }
+    colE := (bestS - TrilhoE) // passo, colD := (bestE - TrilhoE) // passo + 1
+    cobre := (Pv[colD] - Pv[colE]) / (colD - colE), foraN := col - (colD - colE)
+    if (cobre < 0.7 || (foraN * passo > 40 * S && (cA - (Pa[colD] - Pa[colE])) < 0.65 * foraN)) {
+        HA_Limpar()
+        return false
+    }
+    MinigameOn := true
+
+    ; ---- largura de verdade: o peixe em cima de uma ponta esconde um pedaco da barra ----
+    larg := HA_Larg.Length() ? Mediana(HA_Larg) : w
+    if (HA_Larg.Length() < 5 || Abs(w - larg) <= 4 * S) {
+        HA_Larg.Push(w)
+        if (HA_Larg.Length() > 15)
+            HA_Larg.RemoveAt(1)
+    } else if (w < larg && antE >= 0) {                         ; ficou curta: confia na ponta que menos "pulou"
+        if (Abs(bestS - antE) <= Abs(bestE - antD))
+            bestE := Min(TrilhoD, bestS + larg - 1)
+        else
+            bestS := Max(TrilhoE, bestE - larg + 1)
+    }
+    BarraE := bestS, BarraD := bestE, BarraLarg := bestE - bestS + 1
+
+    ; ---- o peixe: risco de 4 a 18px (o contorno da barra, colado nas pontas, nao conta) ----
+    PeixeX := (antX >= 0) ? antX : (BarraE + BarraD) / 2, PeixePerdido := (antX >= 0) ? antP : 10
+    melhor := ""
+    for i, fc in cands {
+        c := fc[1], fw := fc[2]
+        if (fw < 4 * S || fw > 18 * S)
+            continue
+        naPonta := (c >= BarraE - 11 * S && c <= BarraE + 2 * S) || (c >= BarraD - 2 * S && c <= BarraD + 12 * S)
+        if (naPonta && fw <= 10 * S)
+            continue
+        if (melhor = "" || Abs(c - PeixeX) < Abs(melhor - PeixeX))
+            melhor := c
+    }
+    if (melhor != "" && (Abs(melhor - PeixeX) <= 80 * S || PeixePerdido >= 8))
+        PeixeX := melhor, PeixePerdido := 0
+    else
+        PeixePerdido++
+    HA_VerMarca(sk)
+    return true
+}
+
+HA_Limpar() {
+    global
+    BarraE := -1, BarraD := -1, PeixeX := -1, PeixePerdido := 0, BarraLarg := 0
+    if (Etapa != "MINIGAME")
+        HA_Larg := [], HA_MarcaT := 0, HA_MarcaN := 0, HA_MarcaX := -1
+}
+
+; Procura a bolinha do "!" (verde na skin verde, azul na roxa) logo em cima do trilho: ~44px de diametro.
+HA_VerMarca(sk) {
+    global
+    local x, i, y, px, r, g, b, cheio, ini, ult, dono, w, c, vao, e1, d1, ok, m
+    vao := 15 * S, ini := -1, ult := -1, dono := "", x := Max(0, TrilhoE - Round(20 * S))
+    m := Min(CapW - 1, TrilhoD + Round(20 * S))
+    while (x <= m + 18) {
+        cheio := 0
+        if (x <= m)
+            for i, y in HA_LinhasMarca {
+                px := NumGet(CapBits + (y + x) * 4, 0, "UInt")
+                r := (px >> 16) & 0xFF, g := (px >> 8) & 0xFF, b := px & 0xFF
+                if (sk = 1)
+                    cheio += (g - r >= 42 && g - b >= 14 && g >= 0x48 && g <= 0xA8 && r <= 0x40)
+                else
+                    cheio += (b >= 90 && b - r >= 45 && b - g >= 45 && r <= 90 && g <= 90)
+            }
+        if (cheio >= 2) {
+            if (ini < 0)
+                ini := x
+            ult := x
+        } else if (ini >= 0 && x - ult > vao) {
+            w := ult - ini + 3, c := (ini + ult) / 2
+            if (w >= 26 * S && w <= 54 * S)                     ; bolinha inteira
+                if (!IsObject(dono) || Abs(w - 42 * S) < Abs(dono[2] - 42 * S))
+                    dono := [c, w]
+            if (w >= 9 * S && w < 26 * S && HA_MarcaN >= 2 && Abs(c - HA_MarcaX) <= 26 * S)
+                HA_MarcaT := Agora()                            ; meio escondida (ex.: atras da lula): ainda ta la
+            ini := -1
+        }
+        x += 3
+    }
+    if (!IsObject(dono))
+        return
+    c := dono[1]
+    ; redonda? em 3 alturas as beiradas ficam em volta do mesmo meio
+    ok := 0
+    for i, y in [HA_LinhasMarca[1], HA_LinhasMarca[3], HA_LinhasMarca[4]] {
+        e1 := -1, d1 := -1, x := Max(0, Round(c - 30 * S))
+        while (x <= Min(CapW - 1, c + 30 * S)) {
+            px := NumGet(CapBits + (y + x) * 4, 0, "UInt")
+            r := (px >> 16) & 0xFF, g := (px >> 8) & 0xFF, b := px & 0xFF
+            if ((sk = 1) ? (g - r >= 42 && g - b >= 14 && g >= 0x48 && g <= 0xA8 && r <= 0x40) : (b >= 90 && b - r >= 45 && b - g >= 45 && r <= 90 && g <= 90)) {
+                if (e1 < 0)
+                    e1 := x
+                d1 := x
+            }
+            x += 2
+        }
+        if (e1 >= 0 && d1 - e1 >= 12 * S && d1 - e1 <= 50 * S && Abs((e1 + d1) / 2 - c) <= 7 * S)
+            ok++
+    }
+    if (ok < 2)
+        return
+    if (HA_MarcaN && Agora() - HA_MarcaT < HA_Segurar && Abs(c - HA_MarcaX) <= 14 * S)
+        HA_MarcaX := (HA_MarcaN < 12) ? (HA_MarcaX * HA_MarcaN + c) / (HA_MarcaN + 1) : HA_MarcaX, HA_MarcaN++, HA_MarcaT := Agora()
+    else if (HA_MarcaN >= 3 && Agora() - HA_MarcaT < 250)
+        return                                                  ; ja tem um "!" firme em outro lugar: desconfia desse
+    else {
+        HA_MarcaX := c, HA_MarcaN := 1, HA_MarcaT := Agora()
+    }
+}
+
+; Tem "!" valendo agora? (na tela, ou sumiu faz pouco e os arpoes ainda vao cair)
+HA_MarcaValendo() {
+    global HA_MarcaN, HA_MarcaT, HA_Segurar
+    return (HA_MarcaN >= 2 && Agora() - HA_MarcaT <= HA_Segurar)
+}
+
+; Pra onde levar a barra: sem "!" = o peixe no meio. Com "!" = os dois dentro (o meio entre eles). Se nao
+; couberem juntos, o peixe manda: a barra vai o maximo pro lado do "!" sem deixar ele escapar.
+AlvoHalibut() {
+    global
+    local meia, folga, agora
+    agora := Agora()
+    if (HA_PxT && agora - HA_PxT >= 50) {                       ; velocidade do peixe (peixe rapido = mais folga)
+        HA_PxV := HA_PxV * 0.6 + 0.4 * Min(600, Abs(PeixeX - HA_PxX) * 1000 / (agora - HA_PxT))
+        HA_PxX := PeixeX, HA_PxT := agora
+    } else if (!HA_PxT)
+        HA_PxX := PeixeX, HA_PxT := agora, HA_PxV := 0
+    if (!HA_MarcaValendo())
+        return PeixeX
+    meia := BarraLarg / 2, folga := Min(meia * 0.6, 26 * S + HA_PxV * 0.12)
+    if (Abs(PeixeX - HA_MarcaX) <= 2 * (meia - folga))
+        return (PeixeX + HA_MarcaX) / 2
+    return (HA_MarcaX > PeixeX) ? PeixeX + meia - folga : PeixeX - meia + folga
+}
+
+; Olha a foto do jeito certo pra vara em uso.
 VerMinigame() {
     global Vara
     if (Vara = "Black Fairy")
         return VerBF()       ; PASSO 8: a Black Fairy tem outro visual
     if (Vara = "Normal")
-        return VerNormal()   ; PASSO 15: minigame padrao (qualquer vara sem minigame proprio)
+        return VerNormalOuAstraeus()   ; PASSO 15/24: barra branca padrao ou a dourada/roxa
+    if (Vara = "Halibut")
+        return VerHalibut()  ; PASSO 25: Halibut Harpoon (verde ou roxa)
     return Ver()             ; Oppressor: acha barra, peixe e caixa do parry
 }
 
@@ -1836,6 +2503,7 @@ TextoEtapa() {
 IniciarMinigame() {
     global
     Hist := [], Cliques := [], FramesMg := 0, FramesDentro := 0, VelBarra := 0
+    FO := "", Resgate := false, HA_MarcaT := 0, HA_MarcaN := 0, HA_MarcaX := -1, HA_PxT := 0   ; PASSO 25
     ParryFeito := false, SemCaixaDesde := 0, CaixaVistaN := 0, UltimaCaixaT := 0
     Ret := "", RetAlvoX := -1, FundoN := 0, Fundo := []
     Loop, % BandaLinhas * BandaNX
@@ -2198,7 +2866,8 @@ GravarLinha(apertouParry) {
         . "," Round(PeixeX, 1) "," Round(Alvo, 1) "," (Segurando ? 1 : 0) "," Round(VelBarra)
         . "," caixa "," Round(Acesa1 * 100) "," Round(Acesa2 * 100) "," (CaixaAcesa ? 1 : 0)
         . "," (apertouParry ? apertouParry : 0) "," Round(PrevistaLog, 1) "," BarraLarg
-        . "," (Ret = "" ? "-" : Ret) "," Round(BolaX) "," BolaY "," Round(RetAlvoX)
+        . "," (Ret != "" ? Ret : (Vara = "Normal" && IsObject(FO) && FO.fora) ? "FORA" : (Vara = "Halibut") ? (HA_MarcaValendo() ? "ARPAO" : "HALIBUT") : "-")
+        . "," Round(BolaX) "," BolaY "," Round(Vara = "Halibut" ? HA_MarcaX : RetAlvoX)
         . "," (RetContatoT ? Round(RetContatoT - LogT0) : -1) "," (RetViuEmCima ? 1 : 0)
         . "," (SJAtivo ? 1 : 0) "," Round(SJX) "`n"
 }
@@ -2379,7 +3048,10 @@ HudDesenhar() {
     g := HudG
     DllCall("gdiplus\GdipGraphicsClear", "UPtr", g, "UInt", 0)
     mas := UI_Mascote(Vara)
-    if (mas = "kurone") {                           ; Kurone: violeta -> vermelho
+    if (Vara = "Halibut") {                         ; PASSO 25: Koharu pescando com arpao: azul-mar -> verde
+        c1 := 0xFF4FB8FF, c2 := 0xFF35E0A1, pref := "koharu_", cBrava := 0xFF35E0A1
+        explosao := "parry", eW := 116, brilhoImg := "bolha", auraBoa := "aura_azul", auraBrava := "aura_azul"
+    } else if (mas = "kurone") {                           ; Kurone: violeta -> vermelho
         c1 := 0xFF9B5CFF, c2 := 0xFFE8244F, pref := "kurone_", cBrava := 0xFFE8244F
         explosao := "judgement", eW := 160, brilhoImg := "nota", auraBoa := "aura_roxa", auraBrava := "aura_carmim"
     } else if (mas = "uki") {                       ; Uki: azul-piscina -> rosa
@@ -2419,6 +3091,14 @@ HudDesenhar() {
     if (RetAlvoX >= 0) {
         x := RetAlvoX / S
         HudPoligono(g, 0xFFFFD23C, [x, yb - 12, x + 6, yb - 6, x, yb, x - 6, yb - 6])
+    }
+    ; ---- Halibut: onde os arpoes vao cair (o "!") ----
+    if (Vara = "Halibut" && HA_MarcaValendo()) {
+        x := HA_MarcaX / S
+        HudPoligono(g, 0xFF0B2B22, [x, yb - 15, x + 10, yb - 5, x, yb + 5, x - 10, yb - 5])
+        HudPoligono(g, 0xFFFFD23C, [x, yb - 12, x + 7, yb - 5, x, yb + 2, x - 7, yb - 5])
+        G_Linha(g, 0xFF0B2B22, x, yb - 9, x, yb - 4, 2)
+        G_Linha(g, 0xFF0B2B22, x, yb - 2.4, x, yb - 0.8, 2)
     }
 
     ; ---- linhas de velocidade atras da Uki ----
@@ -2475,7 +3155,7 @@ HudDesenhar() {
 
     ; PASSO 21/22: o Automatico acabou de se adaptar -> rodinha dourada de 8 raios em cima da cabeca da
     ; mascote, dando o "tranco" de 1/8 de volta, + o selo "ADAPTOU!" do lado
-    if (ModoAuto && AutoAdaptouT && agora - AutoAdaptouT < 1500) {
+    if (AutoAdaptouT && agora - AutoAdaptouT < 1500) {
         t := agora - AutoAdaptouT
         f := (t > 1200) ? Round(255 * (1500 - t) / 300) : 255
         HudRoda(g, Ps + bobX, 13 + bobY, 8.5, 45 * ((t < 260) ? t / 260 : 1)
@@ -2488,14 +3168,15 @@ HudDesenhar() {
 
     ; joga na tela (primeiro a imagem, depois mostra: nunca aparece um quadro velho)
     DllCall("gdiplus\GdipFlush", "UPtr", g, "Int", 1)
-    VarSetCapacity(pt, 8, 0), NumPut(HudX, pt, 0, "Int"), NumPut(HudY, pt, 4, "Int")
+    ; na Halibut o HUD sobe 58px: a bolinha do "!" fica bem onde ele costuma ficar
+    VarSetCapacity(pt, 8, 0), NumPut(HudX, pt, 0, "Int"), NumPut(HudY - ((Vara = "Halibut") ? Round(58 * S) : 0), pt, 4, "Int")
     VarSetCapacity(sz, 8, 0), NumPut(HudW, sz, 0, "Int"), NumPut(HudH, sz, 4, "Int")
     VarSetCapacity(px, 8, 0)
     DllCall("UpdateLayeredWindow", "Ptr", HudHwnd, "Ptr", 0, "Ptr", &pt, "Ptr", &sz, "Ptr", HudDC, "Ptr", &px
         , "UInt", 0, "UInt*", (1 << 24) | (255 << 16), "UInt", 2)
     if (!HudVisivel) {
         HudVisivel := true
-        Gui, Hud:Show, % "NA x" HudX " y" HudY " w" HudW " h" HudH
+        Gui, Hud:Show, % "NA x" HudX " y" HudY - ((Vara = "Halibut") ? Round(58 * S) : 0) " w" HudW " h" HudH
     }
     DllCall("QueryPerformanceCounter", "Int64*", t1)
     HudCusto := HudCusto * 0.9 + ((t1 - t0) * 1000 / HudFreq()) * 0.1   ; quanto custa desenhar (ms, media)
@@ -2864,9 +3545,8 @@ Vigia() {
     }
     if (SemPeixeSeguidos = VigiaAvisar) {
         Avisar("ATENCAO: " mins " min sem pegar peixe. Ja conferi a vara e continuo tentando."
-            . ((Vara = "Normal" || ModoAuto) ? " Obs.: se essa vara tem minigame proprio (Noiseform, Stellarwave, Verdant Oath...), o macro nao joga ele." : ""))
-        if (Vara = "Normal" || ModoAuto)
-            Anotar("vigia: talvez a vara tenha minigame proprio (o modo normal so joga a barra branca)")
+            . " Obs.: se essa vara tem minigame proprio (Noiseform, Stellarwave, Verdant Oath...), o macro ainda nao joga ele.")
+        Anotar("vigia: talvez a vara tenha minigame proprio (o modo normal so joga a barra branca)")
     }
 }
 
@@ -2951,7 +3631,7 @@ EquiparVara() {
 ; Procura o slot com moldura branca. Devolve o x do meio dele (na tela) ou -1 (nada na mao,
 ; ou a hotbar nao ta aparecendo agora).
 SlotNaMao() {
-    global HotbarCam, S, HB_Y0, HB_TopoMin, HB_TopoMax
+    global HotbarCam, S, HB_Y0, HB_TopoMin, HB_TopoMax, HB_Vista
     cam := HotbarCam
     if (!IsObject(cam))
         return -1
@@ -2976,8 +3656,10 @@ SlotNaMao() {
             comp := xf - xi + 1
             if (comp < lmin || comp > lmax)           ; curta (texto) ou comprida (cenario claro)
                 continue
-            if (MolduraConfere(bits, larg, alt, xi, xf, y))
+            if (MolduraConfere(bits, larg, alt, xi, xf, y)) {
+                HB_Vista := {x1: xi, x2: xf, y: y, w: larg, h: alt}   ; PASSO 25: pro FimDoMinigame
                 return cam.x + (xi + xf) // 2
+            }
         }
         y++
     }
@@ -3605,19 +4287,15 @@ BaixarAtualizacao() {
 CarregarConfig() {
     global
     local v, u, v2, nome
-    IniRead, v, %ArquivoIni%, Geral, Vara, Auto      ; PASSO 21: sem nada salvo = Automatico
     IniRead, u, %ArquivoIni%, Auto, Ultima, Normal
     IniRead, v2, %ArquivoIni%, Auto, Som, 1
     SomAdaptar := (v2 = 1)
     IniRead, v2, %ArquivoIni%, Auto, Roda, 1
     RodaGrande := (v2 = 1)
-    if (InStr("|" ListaVaras "|", "|" u "|"))
-        AutoUltima := u
-    ModoAuto := (v = "Auto")
-    if (ModoAuto)
-        Vara := AutoUltima                          ; comeca olhando do jeito da ultima vara
-    else if (InStr("|" ListaVaras "|", "|" v "|"))  ; so aceita vara que existe na lista
-        Vara := v
+    for v, nome in OrdemVaras                       ; so aceita vara que o macro conhece
+        if (nome = u)
+            AutoUltima := u
+    Vara := AutoUltima                              ; comeca olhando do jeito da ultima vara
     IniRead, v, %ArquivoIni%, Geral, Parry, % UsarParry ? 1 : 0
     UsarParry := (v = 1)
     IniRead, v, %ArquivoIni%, Geral, Parry2, % UsarParry2 ? 1 : 0
@@ -3689,7 +4367,6 @@ CarregarConfig() {
 SalvarConfig() {
     global
     local nome, tecla
-    IniWrite, % ModoAuto ? "Auto" : Vara, %ArquivoIni%, Geral, Vara
     IniWrite, %AutoUltima%, %ArquivoIni%, Auto, Ultima
     IniWrite, % SomAdaptar ? 1 : 0, %ArquivoIni%, Auto, Som
     IniWrite, % RodaGrande ? 1 : 0, %ArquivoIni%, Auto, Roda
@@ -4078,7 +4755,7 @@ UI_Criar() {
     CtlEscurecer := ImgEscurecer, CtlDesfocar := ImgDesfocar ? 1 : 0                                 ; PASSO 20
     CtlSomAdaptar := SomAdaptar ? 1 : 0                                                              ; PASSO 22
     CtlRodaGrande := RodaGrande ? 1 : 0                                                              ; PASSO 23
-    CtlVara := ModoAuto ? "Auto" : Vara, CtlTecla := NomeDaTecla(TeclaParry), CtlSlotVara := SlotVara, CtlSlotTroca := SlotTroca
+    CtlSlotVara := SlotVara, CtlSlotTroca := SlotTroca
     CtlResumo := TextoDosMinutos(ResumoMin), CtlTimer := TextoDosMinutos(TimerMin)
     CtlSlotSundial := SlotSundial, CtlSlotAurora := SlotAurora
 
@@ -4238,10 +4915,27 @@ UI_Visivel() {
 }
 
 ; Desenha a janela inteira e joga na tela.
+; PASSO 25: um desenho de cada vez. Pediram outro no meio? Espera esse acabar e refaz.
 UI_Desenhar() {
-    global UI, AbaAtual, Paleta
+    global UI
     if (!UI.bmp)
         return
+    if (UI.desenhando) {
+        UI.refazer := true
+        return
+    }
+    UI.desenhando := true
+    Loop, 3 {
+        UI.refazer := false
+        UI_DesenharJa()
+        if (!UI.refazer)
+            break
+    }
+    UI.desenhando := false
+}
+
+UI_DesenharJa() {
+    global UI, AbaAtual, Paleta
     g := UI.g
     UI.areas := [], UI.ancora := {}, UI.sliders := {}
     DllCall("gdiplus\GdipDrawImageRectI", "UPtr", g, "UPtr", UI.fundo, "Int", 0, "Int", 0, "Int", UI.w, "Int", UI.h)
@@ -4486,7 +5180,7 @@ UI_Cabecalho(g) {
     px := 66 + lt + 10
     G_RR(g, Paleta.accFraco, px, 19, 40, 20, 10)
     G_Texto(g, "v" VersaoMacro, px, 19, 40, 20, 11, UI_CorIconeAcesa(), "semi", 1)
-    G_Texto(g, "Oppressor, Black Fairy e varas normais", 67, 39, 400, 16, 10.5, Paleta.dim)
+    G_Texto(g, "Troca de vara no jogo que ele se adapta sozinho", 67, 39, 400, 16, 10.5, Paleta.dim)
     UI_Area("arrastar", 0, 0, 900, 64)              ; segurar no cabecalho arrasta a janela
     if (UpdNovo)
         UI_Botao(g, 500, 14, 156, 36, "Atualizar pra v" UpdVersao, "download", "btn:PainelAtualizar", "verde", 12.5)
@@ -4564,102 +5258,72 @@ UI_Rodape(g) {
 
 ; ---------------- abas ----------------
 UI_AbaVara(g) {
-    global Paleta, Vara, CtlTecla, CtlSlotVara, CtlSlotTroca, UI, ModoAuto, AutoAdaptacoes, TeclaDaVara, CtlSomAdaptar, CtlRodaGrande
-    UI_Titulo(g, "Vara e hotbar", "Qual vara o macro joga e onde ela fica na sua hotbar.")
-    if (ModoAuto) {                                 ; PASSO 21: Automatico (com a explicacao)
-        UI_Card(g, 212, 140, 664, 100)
-        UI_Area("btn:PainelTestarAdapta", 228, 153, 36, 36)   ; PASSO 23: clica na roda = ve a animacao
-        if (UI_Em("btn:PainelTestarAdapta"))
-            UI_Destaque(g, 228, 153, 36, 36, (Paleta.raio > 8) ? 9 : 6), G_Icone(g, "ship-wheel", 237, 162, 18, Paleta.onAcc)
-        else
-            UI_Tile(g, 228, 153, "ship-wheel", 36)
-        G_Texto(g, "Vara", 278, 151, 300, 22, 14, Paleta.txt, "semi")
-        G_Texto(g, "Se adapta sozinho ao minigame (clica na roda pra ver)", 278, 172, 326, 18, 11.5, Paleta.mut, "normal", 0, true, false, true)
-        UI_Select(g, 876 - 16 - 250, 153, 250, 36, "ship-wheel", "Automático", "Vara")
-        ; os 3 jeitos que ele conhece (o que ta em uso agora fica aceso)
-        G_Texto(g, "Agora:", 228, 202, 50, 26, 11.5, Paleta.mut, "semi")
-        x := 280
-        for i, m in [["Normal", "Barra normal", "fishing-rod"], ["Oppressor", "Oppressor", "swords"], ["Black Fairy", "Black Fairy", "sparkles"]] {
-            lt := G_Largura(g, m[2], 11.5, "semi"), w := lt + 40
-            if (m[1] = Vara) {
-                UI_Destaque(g, x, 202, w, 26, 13)
-                cor := Paleta.onAcc
-            } else {
-                G_RR(g, Paleta.chip, x, 202, w, 26, 13)
-                G_Borda(g, Paleta.chipBd, x, 202, w, 26, 13)
-                cor := Paleta.mut
-            }
-            G_Icone(g, m[3], x + 10, 207, 16, cor)
-            G_Texto(g, m[2], x + 30, 202, lt + 6, 26, 11.5, cor, "semi")
-            x += w + 8
-        }
-        G_Texto(g, AutoAdaptacoes ? "adaptou " AutoAdaptacoes "x" : "lembra da última", x + 4, 202, 876 - 16 - 74 - x - 4, 26
-            , 11, Paleta.dim, "normal", 2, true, false, true)
-        ; PASSO 23: roda grande no meio da tela (liga/desliga; ligar mostra uma amostra)
-        UI_Area("tgl:RodaGrande", 876 - 16 - 66, 200, 30, 30)
-        G_RR(g, CtlRodaGrande ? Paleta.accFraco : (UI_Em("tgl:RodaGrande") ? Paleta.hover : Paleta.chip), 876 - 16 - 66, 200, 30, 30, 15)
-        G_Borda(g, CtlRodaGrande ? Paleta.accMeio : Paleta.chipBd, 876 - 16 - 66, 200, 30, 30, 15)
-        G_Icone(g, "ship-wheel", 876 - 16 - 66 + 7, 207, 16, CtlRodaGrande ? UI_CorIconeAcesa() : Paleta.dim)
-        ; PASSO 22: som da adaptacao (liga/desliga; ligar toca uma amostra)
-        UI_Area("tgl:SomAdaptar", 876 - 16 - 30, 200, 30, 30)
-        G_RR(g, CtlSomAdaptar ? Paleta.accFraco : (UI_Em("tgl:SomAdaptar") ? Paleta.hover : Paleta.chip), 876 - 16 - 30, 200, 30, 30, 15)
-        G_Borda(g, CtlSomAdaptar ? Paleta.accMeio : Paleta.chipBd, 876 - 16 - 30, 200, 30, 30, 15)
-        G_Icone(g, CtlSomAdaptar ? "volume-2" : "volume-x", 876 - 16 - 30 + 7, 207, 16, CtlSomAdaptar ? UI_CorIconeAcesa() : Paleta.dim)
-        ; tecla: cada vara usa a sua
-        UI_Linha(g, 248, 52, "keyboard", "Tecla especial", "Cada vara usa a dela (pra trocar, escolhe a vara na lista)")
-        x := 876 - 16
-        for i, m in [["Black Fairy", "BF"], ["Oppressor", "Opp"]] {
-            rot := NomeCurtoTecla(TeclaDaVara[m[1]])
-            kw := Max(40, G_Largura(g, rot, 11.5, "semi") + 22)
-            x -= kw
-            UI_Teclinha(g, x, 259, kw, 26, rot, 11.5)
-            lt := G_Largura(g, m[2], 10.5, "semi")
-            x -= lt + 8
-            G_Texto(g, m[2], x, 259, lt + 4, 26, 10.5, Paleta.dim, "semi")
-            x -= 14
-        }
-        UI_Linha(g, 308, 52, "hash", "Slot da vara", "Número da vara na hotbar")
-        UI_Select(g, 876 - 16 - 96, 316, 96, 36, "", "Slot " CtlSlotVara, "SlotVara")
-        UI_Linha(g, 368, 52, "repeat", "Slot de troca", "Outro item qualquer da hotbar")
-        UI_Select(g, 876 - 16 - 96, 376, 96, 36, "", "Slot " CtlSlotTroca, "SlotTroca")
-        UI_LinhaToggle(g, 428, 52, "scan-eye", "Conferir a vara na mão", "Olha a hotbar antes de cada lançamento", "Conferir")
-        return
-    }
-    desc := (Vara = "Black Fairy") ? "Skin padrão e a câmera de sempre"
-        : (Vara = "Normal") ? "Varas com a barra branca padrão do Fisch" : "Use a skin padrão da vara"
-    UI_Linha(g, 140, 62, "fishing-rod", "Vara", desc)
-    UI_Select(g, 876 - 16 - 250, 153, 250, 36, UI_IconeVara(Vara), UI_NomeVara(Vara), "Vara")
-    ; tecla especial
-    if (Vara = "Normal")
-        UI_Linha(g, 210, 62, "keyboard", "Tecla especial", "A vara normal não usa tecla especial")
+    global Paleta, Vara, CtlSlotVara, CtlSlotTroca, UI, AutoAdaptacoes, TeclaDaVara, CtlSomAdaptar, CtlRodaGrande, OrdemVaras
+    UI_Titulo(g, "Vara e hotbar", "Troca de vara no jogo e pronto: o macro percebe sozinho.")
+    ; ---- Automatico ----
+    UI_Card(g, 212, 140, 664, 112)
+    UI_Area("btn:PainelTestarAdapta", 228, 153, 36, 36)   ; PASSO 23: clica na roda = ve a animacao
+    if (UI_Em("btn:PainelTestarAdapta"))
+        UI_Destaque(g, 228, 153, 36, 36, (Paleta.raio > 8) ? 9 : 6), G_Icone(g, "ship-wheel", 237, 162, 18, Paleta.onAcc)
     else
-        UI_Linha(g, 210, 62, "keyboard", "Tecla especial", "A mesma que você usa no Fisch")
-    UI_Tecla(g, 876 - 16, 225)
-    UI_Linha(g, 280, 62, "hash", "Slot da vara", "Número da vara na hotbar")
-    UI_Select(g, 876 - 16 - 96, 293, 96, 36, "", "Slot " CtlSlotVara, "SlotVara")
-    UI_Linha(g, 350, 62, "repeat", "Slot de troca", "Outro item qualquer da hotbar")
-    UI_Select(g, 876 - 16 - 96, 363, 96, 36, "", "Slot " CtlSlotTroca, "SlotTroca")
-    UI_LinhaToggle(g, 420, 62, "scan-eye", "Conferir a vara na mão", "Olha a hotbar antes de cada lançamento", "Conferir")
-}
-
-; A tecla atual + o botao Trocar (encostados na direita em xDir).
-UI_Tecla(g, xDir, y) {
-    global Paleta, UI, CtlTecla
-    rot := NomeCurtoTecla(TeclaDoNome(CtlTecla))
-    kw := Max(46, G_Largura(g, rot, 12.5, "semi") + 26)
-    if (UI.esperando) {
-        bw := 150
-        x := xDir - bw - 10 - kw
-        UI_Teclinha(g, x, y, kw, 30, rot)
-        UI_Area("tecla", x + kw + 10, y, bw, 30)
-        G_RR(g, Paleta.accFraco, x + kw + 10, y, bw, 30, 7)
-        G_Borda(g, Paleta.acc, x + kw + 10, y, bw, 30, 7)
-        G_Texto(g, "Aperta a tecla... (Esc)", x + kw + 10, y, bw, 30, 11.5, UI_CorIconeAcesa(), "semi", 1)
-    } else {
-        x := xDir - 76 - 10 - kw
-        UI_Teclinha(g, x, y, kw, 30, rot)
-        UI_Botao(g, x + kw + 10, y, 76, 30, "Trocar", "", "tecla", "sec", 12)
+        UI_Tile(g, 228, 153, "ship-wheel", 36)
+    G_Texto(g, "Automático", 278, 151, 200, 22, 14, Paleta.txt, "semi")
+    lt := G_Largura(g, "Automático", 14, "semi")
+    G_RR(g, Paleta.accFraco, 278 + lt + 10, 153, 78, 18, 9)
+    G_Texto(g, "sempre ligado", 278 + lt + 10, 153, 78, 18, 9.5, UI_CorIconeAcesa(), "semi", 1)
+    G_Texto(g, "Olha o minigame que apareceu e joga do jeito daquela vara, já no primeiro peixe", 278, 172, 480, 18, 11.5, Paleta.mut, "normal", 0, true, false, true)
+    ; roda grande no meio da tela e som (liga/desliga; ligar mostra uma amostra)
+    for i, m in [["RodaGrande", CtlRodaGrande, "ship-wheel"], ["SomAdaptar", CtlSomAdaptar, CtlSomAdaptar ? "volume-2" : "volume-x"]] {
+        x := 876 - 16 - 66 + (i - 1) * 36, id := "tgl:" m[1]
+        UI_Area(id, x, 156, 30, 30)
+        G_RR(g, m[2] ? Paleta.accFraco : (UI_Em(id) ? Paleta.hover : Paleta.chip), x, 156, 30, 30, 15)
+        G_Borda(g, m[2] ? Paleta.accMeio : Paleta.chipBd, x, 156, 30, 30, 15)
+        G_Icone(g, m[3], x + 7, 163, 16, m[2] ? UI_CorIconeAcesa() : Paleta.dim)
     }
+    ; os minigames que ele conhece (o que ta em uso agora fica aceso)
+    x := 228
+    for i, nomeV in ["Normal", "Oppressor", "Black Fairy", "Halibut"] {
+        rot := UI_NomeVara(nomeV), lt := G_Largura(g, rot, 11.5, "semi"), w := lt + 38
+        if (nomeV = Vara) {
+            UI_Destaque(g, x, 210, w, 28, 14)
+            cor := Paleta.onAcc
+        } else {
+            G_RR(g, Paleta.chip, x, 210, w, 28, 14)
+            G_Borda(g, Paleta.chipBd, x, 210, w, 28, 14)
+            cor := Paleta.mut
+        }
+        G_Icone(g, UI_IconeVara(nomeV), x + 10, 216, 16, cor)
+        G_Texto(g, rot, x + 30, 210, lt + 6, 28, 11.5, cor, "semi")
+        x += w + 7
+    }
+    G_Texto(g, AutoAdaptacoes ? "adaptou " AutoAdaptacoes "x" : "", x, 210, 860 - x, 28, 11, Paleta.dim, "normal", 2, true, false, true)
+    ; ---- teclas especiais: clica na tecla pra trocar ----
+    UI_Linha(g, 260, 52, "keyboard", "Teclas especiais", UI.esperando ? "Aperta a tecla da " UI.esperando "... (Esc cancela)" : "Clica numa tecla pra trocar (a mesma do Fisch)")
+    x := 876 - 16
+    for i, nomeV in ["Black Fairy", "Oppressor"] {
+        id := "tecla:" nomeV, rot := NomeCurtoTecla(TeclaDaVara[nomeV])
+        if (UI.esperando = nomeV) {
+            x -= 60
+            UI_Area(id, x, 271, 60, 30)
+            G_RR(g, Paleta.accFraco, x, 271, 60, 30, 7)
+            G_Borda(g, Paleta.acc, x, 271, 60, 30, 7)
+            G_Texto(g, "...", x, 268, 60, 30, 14, UI_CorIconeAcesa(), "semi", 1)
+        } else {
+            kw := Max(44, G_Largura(g, rot, 12, "semi") + 24), x -= kw
+            UI_Area(id, x, 271, kw, 30)
+            UI_Teclinha(g, x, 271, kw, 30, rot, 12)
+            if (UI_Em(id))
+                G_Borda(g, Paleta.acc, x, 271, kw, 30, 7)
+        }
+        lt := G_Largura(g, nomeV, 11, "semi"), x -= lt + 9
+        G_Texto(g, nomeV, x, 271, lt + 4, 30, 11, Paleta.mut, "semi")
+        x -= 16
+    }
+    UI_Linha(g, 320, 52, "hash", "Slot da vara", "Número da vara na hotbar")
+    UI_Select(g, 876 - 16 - 96, 328, 96, 36, "", "Slot " CtlSlotVara, "SlotVara")
+    UI_Linha(g, 380, 52, "repeat", "Slot de troca", "Outro item qualquer da hotbar")
+    UI_Select(g, 876 - 16 - 96, 388, 96, 36, "", "Slot " CtlSlotTroca, "SlotTroca")
+    UI_LinhaToggle(g, 440, 52, "scan-eye", "Conferir a vara na mão", "Olha a hotbar antes de cada lançamento", "Conferir")
 }
 
 UI_AbaMinigame(g) {
@@ -4730,11 +5394,11 @@ UI_AbaAjuda(g) {
 }
 
 UI_NomeVara(v) {
-    return (v = "Normal") ? "Vara normal" : (v = "Auto") ? "Automático" : v
+    return (v = "Normal") ? "Barra normal" : (v = "Halibut") ? "Halibut Harpoon" : v
 }
 
 UI_IconeVara(v) {
-    return (v = "Oppressor") ? "swords" : (v = "Black Fairy") ? "sparkles" : (v = "Auto") ? "ship-wheel" : "fishing-rod"
+    return (v = "Oppressor") ? "swords" : (v = "Black Fairy") ? "sparkles" : (v = "Halibut") ? "anchor" : "fishing-rod"
 }
 
 ; ---------------- PASSO 19: barrinha com bolinha de arrastar (aba Configuracoes) ----------------
@@ -4817,12 +5481,6 @@ UI_AbaConfig(g) {
 ; ---------------- listas que abrem ----------------
 ; O que tem em cada lista: [valor, rotulo, icone, explicacao, desativado]
 UI_ItensDaLista(nome) {
-    if (nome = "Vara")
-        return [["Auto", "Automático", "ship-wheel", "", 0]
-            , ["Oppressor", "Oppressor", "swords", "Parry da caixa e 2º parry", 0]
-            , ["Black Fairy", "Black Fairy", "sparkles", "Barra da guitarra e Soul Judgement", 0]
-            , ["Normal", "Vara normal", "fishing-rod", "Qualquer vara com a barra branca", 0]
-            , ["", "Verdant Oath", "sprout", "Em breve", 1]]
     if (nome = "Resumo")
         return [["Nunca", "Nunca"], ["10 min", "10 min"], ["30 min", "30 min"], ["1 hora", "1 hora"]]
     if (nome = "Timer")
@@ -4842,10 +5500,7 @@ UI_Lista(g) {
         return
     }
     itens := UI_ItensDaLista(nome), atual := UI_LerCtl(nome)
-    if (nome = "Vara") {                            ; lista grande com icone e explicacao
-        w := 340, ih := 54, h := 16 + ih * itens.Length() + 42    ; (o Automatico e mais alto)
-        x := anc[1] + anc[3] - w, y := anc[2] + anc[4] + 6
-    } else if (InStr(nome, "Slot") = 1) {           ; grade 3x3 de numeros
+    if (InStr(nome, "Slot") = 1) {           ; grade 3x3 de numeros
         w := 3 * 40 + 2 * 6 + 16, h := 3 * 36 + 2 * 6 + 16
         x := anc[1] + anc[3] - w, y := anc[2] + anc[4] + 6
     } else {                                        ; lista simples
@@ -4858,51 +5513,7 @@ UI_Lista(g) {
     G_Aura(g, 0x70000000, x, y, w, h, 12, 8, 6)
     G_RR(g, Paleta.menuBg, x, y, w, h, 12)
     G_Borda(g, Paleta.menuBd, x, y, w, h, 12)
-    if (nome = "Vara") {
-        yy := y + 8
-        for i, it in itens {
-            id := it[5] ? "lista" : "opt:" nome ":" it[1]
-            if (it[1] = "Auto") {                   ; PASSO 21: o Automatico, com o que ele faz
-                sel := (atual = "Auto"), ah := 92
-                UI_Area(id, x + 6, yy, w - 12, ah)
-                if (sel)
-                    G_RR(g, Paleta.accFraco, x + 6, yy, w - 12, ah, 8)
-                else if (UI_Em(id))
-                    G_RR(g, Paleta.hover, x + 6, yy, w - 12, ah, 8)
-                UI_Destaque(g, x + 14, yy + 9, 36, 36, 8)
-                G_Icone(g, "ship-wheel", x + 23, yy + 18, 18, Paleta.onAcc)
-                G_Texto(g, "Automático", x + 62, yy + 8, 120, 20, 13, Paleta.txt, "semi")
-                lt := G_Largura(g, "Automático", 13, "semi")
-                G_RR(g, Paleta.accFraco, x + 62 + lt + 8, yy + 10, 84, 18, 9)
-                G_Texto(g, "recomendado", x + 62 + lt + 8, yy + 10, 84, 18, 9.5, UI_CorIconeAcesa(), "semi", 1)
-                G_Texto(g, "Reconhece sozinho se o minigame é de barra normal, Oppressor ou Black Fairy e se adapta"
-                    . " na hora. Trocou de vara no jogo? Ele percebe no próximo peixe.", x + 62, yy + 29, w - 110, 60, 10.5, Paleta.mut
-                    , "normal", 0, false, true)
-                if (sel)
-                    G_Icone(g, "check", x + w - 34, yy + 18, 18, UI_CorIconeAcesa())
-                yy += ah + 4
-                G_Linha(g, Paleta.chipBd, x + 16, yy - 2.5, x + w - 16, yy - 2.5)
-                continue
-            }
-            sel := (it[1] = atual && !it[5])
-            UI_Area(id, x + 6, yy, w - 12, ih)
-            if (sel)
-                G_RR(g, Paleta.accFraco, x + 6, yy, w - 12, ih, 8)
-            else if (UI_Em(id) && !it[5])
-                G_RR(g, Paleta.hover, x + 6, yy, w - 12, ih, 8)
-            G_RR(g, it[5] ? Paleta.chip : Paleta.tile, x + 14, yy + 9, 36, 36, 8)
-            G_Icone(g, it[3], x + 23, yy + 18, 18, it[5] ? Paleta.dim : Paleta.tileIc)
-            G_Texto(g, it[2], x + 62, yy + 8, w - 120, 20, 13, it[5] ? Paleta.dim : Paleta.txt, "semi")
-            G_Texto(g, it[4], x + 62, yy + 28, w - 120, 17, 11, it[5] ? Paleta.dim : Paleta.mut)
-            if (sel)
-                G_Icone(g, "check", x + w - 34, yy + 18, 18, UI_CorIconeAcesa())
-            if (it[5]) {
-                G_RR(g, Paleta.chip, x + w - 84, yy + 17, 64, 20, 10)
-                G_Texto(g, "em breve", x + w - 84, yy + 17, 64, 20, 10, Paleta.dim, "semi", 1)
-            }
-            yy += ih
-        }
-    } else if (InStr(nome, "Slot") = 1) {
+    if (InStr(nome, "Slot") = 1) {
         for i, it in itens {
             cx := x + 8 + Mod(i - 1, 3) * 46, cy := y + 8 + ((i - 1) // 3) * 42
             id := "opt:" nome ":" it[1], sel := (it[1] = atual)
@@ -5057,9 +5668,8 @@ UI_WM_SETCURSOR(wParam, lParam, msg, hwnd) {
 UI_Clique(id) {
     global
     local tipo, resto, p, nome, valor, abriuEsta
-    if (UI.esperando && id != "tecla") {            ; tava esperando uma tecla: clicou fora, cancela
+    if (UI.esperando && SubStr(id, 1, 6) != "tecla:")   ; tava esperando uma tecla: clicou fora, cancela
         UI_PararTecla()
-    }
     if (UI.menu != "") {                            ; tem lista aberta
         if (SubStr(id, 1, 4) = "opt:") {
             resto := SubStr(id, 5), p := InStr(resto, ":")
@@ -5107,10 +5717,11 @@ UI_Clique(id) {
         UI.pagTema := Mod(UI.pagTema - 1 + resto + p, p) + 1
         UI_Desenhar()
     } else if (tipo = "tecla") {
-        if (UI.esperando)
+        p := UI.esperando                           ; resto = a vara dona da tecla
+        if (p)
             UI_PararTecla()
-        else
-            UI_ComecarTecla()
+        if (p != resto)
+            UI_ComecarTecla(resto)
     } else if (tipo = "btn") {
         UI_AcaoLabel := resto                       ; roda "por fora" (pode demorar ou abrir pergunta)
         SetTimer, UI_RodarAcao, -1
@@ -5129,10 +5740,7 @@ return
 ; Escolheu um item de uma lista.
 UI_Escolher(nome, valor) {
     UI_SetarCtl(nome, valor)
-    if (nome = "Vara")
-        Gosub, PainelVara
-    else
-        Gosub, PainelOpcao
+    Gosub, PainelOpcao
     UI_Desenhar()
 }
 
@@ -5150,9 +5758,9 @@ UI_SetarCtl(nome, valor) {
 ; ---------------- trocar a tecla especial (clica e aperta) ----------------
 ; Teclado: um "InputHook" espera a proxima tecla (pega ate aperto bem rapidinho).
 ; Mouse (clique direito, do meio, laterais): o macro olha os botoes de 30 em 30ms.
-UI_ComecarTecla() {
+UI_ComecarTecla(qualVara) {
     global UI, UI_Hook
-    UI.esperando := true, UI.espT := A_TickCount
+    UI.esperando := qualVara, UI.espT := A_TickCount
     UI_Hook := InputHook("T10")                     ; desiste sozinho em 10s
     UI_Hook.KeyOpt("{All}", "E")                    ; qualquer tecla termina a espera...
     UI_Hook.KeyOpt("{F1}{F2}{F3}{F4}{F5}{LWin}{RWin}", "-E")   ; ...menos as do macro
@@ -5182,9 +5790,9 @@ UI_OlharTecla:
         return                                      ; ainda esperando
     if (teclaNova = "" && UI_Hook.EndReason = "EndKey" && UI_Hook.EndKey != "Escape")
         teclaNova := UI_TeclaNormal(UI_Hook.EndKey)
+    teclaVara := UI.esperando
     UI_PararTecla()                                 ; Esc, tempo esgotado ou pegou a tecla
-    if (teclaNova != "") {
-        CtlTecla := NomeDaTecla(teclaNova)
+    if (teclaNova != "" && teclaVara) {
         Gosub, PainelTecla
         UI_Desenhar()
     }
@@ -5228,7 +5836,7 @@ MiniCriar() {
 
 ; Atualiza o painelzinho (so redesenha se mudou) e mostra ele se tiver escondido.
 MiniAtualizar(texto) {
-    global Rodando, Pausado, Vara, ModoAuto, TeclaLigar, TeclaRecarregar, TeclaFechar, TeclaMarcas, TeclaPainel
+    global Rodando, Pausado, Vara, TeclaLigar, TeclaRecarregar, TeclaFechar, TeclaMarcas, TeclaPainel
     global MiniHwnd, MiniVisivel, MiniChave, MiniG, MiniW, MiniH, TelaAviso, Paleta, Tema
     estado := !Rodando ? "PARADO" : (Pausado ? "PAUSADO" : "RODANDO")
     p := InStr(texto, "`n")
@@ -5240,7 +5848,7 @@ MiniAtualizar(texto) {
     else
         fim := TeclaLigar (Rodando ? " para" : " começa") b TeclaRecarregar " recarrega" b TeclaFechar " fecha" b TeclaMarcas " marcadores" b TeclaPainel " painel", corFim := Paleta.dim
     sessao := TextoSessaoCurta()
-    chave := estado "|" Vara "|" ModoAuto "|" sessao "|" etapa "|" detalhe "|" fim "|" Tema
+    chave := estado "|" Vara "|" sessao "|" etapa "|" detalhe "|" fim "|" Tema
     if (chave == MiniChave && MiniVisivel)
         return
     MiniChave := chave
@@ -5258,7 +5866,7 @@ MiniAtualizar(texto) {
     G_RR(g, cor, 0, 14, 5, MiniH - 28, 2.5)                ; faixa colorida do estado
     G_Bola(g, cor, 22, 21, 4.5)
     G_Texto(g, estado, 32, 9, 150, 24, 13, cor, "semi")
-    G_Texto(g, (ModoAuto ? "Auto: " : "") UI_NomeVara(Vara) b "FischMacro", 170, 10, 254, 22, 11.5, Paleta.mut, "normal", 2)
+    G_Texto(g, UI_NomeVara(Vara) b "FischMacro", 170, 10, 254, 22, 11.5, Paleta.mut, "normal", 2)
     G_Texto(g, sessao, 18, 33, 406, 24, 13, Paleta.txt, "semi", 0, true, false, true)
     G_Linha(g, (Paleta.deco = "fluent") ? 0xFF363636 : Paleta.menuBd, 18, 61.5, 424, 61.5)
     G_Texto(g, etapa, 18, 67, 406, 34, 12, Paleta.txt, "normal", 0, false, true, true)
@@ -5658,16 +6266,6 @@ PainelIniciar:
     Armar()
 return
 
-; Trocou a vara: pega a tecla especial dessa vara.
-PainelVara:
-    ModoAuto := (CtlVara = "Auto")               ; PASSO 21: Automatico = o macro escolhe sozinho
-    if (!ModoAuto)
-        Vara := CtlVara
-    TeclaParry := TeclaDaVara[Vara]
-    CtlTecla := NomeDaTecla(TeclaParry)          ; mostra a tecla dessa vara
-    SalvarConfig()
-return
-
 ; PASSO 19: botao "Voltar ao padrao" da aba Configuracoes.
 PainelTemposPadrao:
     CtlLancar := 1000, CtlDepois := 1000, CtlRelancar := 30
@@ -5677,11 +6275,12 @@ PainelTemposPadrao:
     Status("Tempos de volta pro padrão.")
 return
 
-; Trocou a tecla especial: vale pra vara escolhida.
+; Trocou a tecla especial de uma vara (teclaVara = qual vara, teclaNova = a tecla).
 PainelTecla:
-    TeclaParry := TeclaDoNome(CtlTecla)
-    TeclaDaVara[Vara] := TeclaParry
+    TeclaDaVara[teclaVara] := teclaNova
+    TeclaParry := TeclaDaVara[Vara]
     SalvarConfig()
+    Status("Tecla especial da " teclaVara ": " NomeCurtoTecla(teclaNova))
 return
 
 ; Marcou/desmarcou uma opcao: vale na hora (mesmo com o macro rodando).
