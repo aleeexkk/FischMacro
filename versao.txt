@@ -1,7 +1,7 @@
-25
-25
-- Não desiste mais quando o peixe escapa da barra: continua jogando até ele voltar (acontecia com míticos rápidos, tipo na Zeus Rod).
-- Vara especial nova: Halibut Harpoon. Segura o peixe e o "!" dentro da barra na hora dos arpões (skin verde ou roxa).
-- O painel ficou só com o Automático: troca de vara no jogo e o macro se adapta sozinho. As teclas da Oppressor e da Black Fairy trocam clicando nelas.
-- O fim do minigame agora é confirmado pela hotbar, então ele não larga no meio e pesca de novo mais rápido.
-- Astraeus Serenade: reconhece a barra dourada e roxa (em teste).
+26
+26
+- Mascote nova: a Isana, caçadora de arpão, na Halibut Harpoon. Ela abaixa os óculos quando aparece o "!".
+- A vara não "some" mais da hotbar em lugar claro (o macro perdia ela de vista e ficava sem conferir).
+- Vara especial: Halibut Harpoon. Segura o peixe e o "!" dentro da barra na hora dos arpões (skin verde ou roxa).
+- Não desiste mais quando o peixe escapa da barra: continua jogando até ele voltar.
+- O painel ficou só com o Automático: troca de vara no jogo e o macro se adapta sozinho.
